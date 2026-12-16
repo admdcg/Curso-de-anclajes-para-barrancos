@@ -531,6 +531,31 @@
   #cq-canvas { display: block; width: 100%; aspect-ratio: 1000 / 1400; background: #fff; border: 1px solid var(--border); border-radius: 6px; touch-action: none; }
   #cq-vacio { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 2rem; pointer-events: none; color: #8a958a; font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.08em; line-height: 1.7; }
 
+  /* Cuenta y galería */
+  .cta-texto { font-family: var(--body); font-size: 0.85rem; color: var(--text-dim); line-height: 1.5; margin-bottom: 0.8rem; }
+  .cta-texto a, .cta-enlace { color: var(--accent); }
+  .cta-campo { width: 100%; padding: 0.7rem 0.8rem; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px; font-family: var(--body); font-size: 1rem; }
+  .cta-campo:focus { outline: none; border-color: var(--accent2); }
+  .cta-check { display: flex; gap: 0.5rem; align-items: flex-start; font-family: var(--body); font-size: 0.85rem; color: var(--text-dim); text-transform: none; letter-spacing: 0; margin: 0.4rem 0; }
+  .cta-sub { font-family: var(--sans); font-size: 0.95rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent3); margin: 1.4rem 0 0.6rem; }
+  .cta-fila { display: flex; gap: 0.6rem; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 0.6rem 0.7rem; border: 1px solid var(--border); border-radius: 6px; margin-bottom: 0.45rem; background: var(--bg); }
+  .cta-fila.actual { border-color: var(--accent2); }
+  .cta-fila-info { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; flex: 1 1 180px; }
+  .cta-fila-info strong { font-family: var(--body); font-weight: 500; color: var(--text); overflow-wrap: anywhere; }
+  .cta-fila-info span { font-family: var(--mono); font-size: 0.6rem; color: var(--text-muted); letter-spacing: 0.05em; overflow-wrap: anywhere; }
+  .cta-fila-acc { display: flex; gap: 0.4rem; }
+  .cta-fila-acc a { text-decoration: none; display: inline-flex; align-items: center; }
+  #ver-barra { position: relative; z-index: 2; background: #23361c; border-bottom: 1px solid var(--accent2); padding: 0.7rem 1.5rem; }
+  #ver-titulo { font-family: var(--body); font-size: 0.9rem; color: var(--text); margin-bottom: 0.5rem; }
+  #ver-acciones { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+  #ver-acciones a { text-decoration: none; display: inline-flex; align-items: center; }
+  .enlace-galeria { margin-left: auto; align-self: flex-start; white-space: nowrap; font-family: var(--mono); font-size: 0.65rem; letter-spacing: 0.06em; color: var(--accent); text-decoration: none; border: 1px solid var(--border); border-radius: 6px; padding: 0.4rem 0.6rem; }
+  /* Ficha publicada: solo lectura */
+  body.solo-lectura .mic-btn, body.solo-lectura .add-rapel-btn, body.solo-lectura .cq-barras, body.solo-lectura .foto-zone,
+  body.solo-lectura .foto-del, body.solo-lectura .geo-btn, body.solo-lectura .actions, body.solo-lectura #tab-cuenta,
+  body.solo-lectura .status-bar, body.solo-lectura #cq-vacio, body.solo-lectura .solo-edicion { display: none !important; }
+  body.solo-lectura .estado-btns, body.solo-lectura .tipo-btns, body.solo-lectura .sn-toggle, body.solo-lectura .cob-stars { pointer-events: none; }
+
   /* Botones acción */
   .actions { display: flex; gap: 0.8rem; margin-top: 1.5rem; flex-wrap: wrap; }
 
@@ -713,7 +738,7 @@
     header { background: #f0f0f0; border-bottom: 2px solid #333; }
     .header-text h1 { color: #333; }
     .tabs { display: none; }
-    .tab-panel { display: block !important; }
+    .tab-panel:not(#panel-cuenta) { display: block !important; }
     .section { border: 1px solid #ccc; page-break-inside: avoid; }
     .section-header { background: #f5f5f5; }
     .section-header h2 { color: #333; }
@@ -721,7 +746,7 @@
     .rapel-card-header { background: #f0f0f0; }
     .rapel-num { color: #333; }
     .rapel-card-body { display: block !important; }
-    .mic-btn, .actions, .cq-barras, .foto-del, #cq-vacio, .status-bar, .rec-indicator, .add-rapel-btn, .tab-btn { display: none !important; }
+    .mic-btn, .actions, .cq-barras, .foto-del, #cq-vacio, #ver-barra, .enlace-galeria, #panel-cuenta, .status-bar, .rec-indicator, .add-rapel-btn, .tab-btn { display: none !important; }
     input, textarea, .small-input { color: black; background: white; }
     label { color: #555; }
   }
@@ -743,15 +768,27 @@
   <div class="header-icon">🏔️</div>
   <div class="header-text">
     <h1>Ficha del Barranco</h1>
-    <p>Curso de Reequipamiento · Anexo I · Tema 6 · v202612161200</p>
+    <p>Curso de Reequipamiento · Anexo I · Tema 6 · v202612161600</p>
   </div>
+  <a class="enlace-galeria" href="galeria.html">🌍 Galería</a>
 </header>
+
+<div id="ver-barra" hidden>
+  <div id="ver-titulo">Cargando ficha…</div>
+  <div id="ver-acciones">
+    <button type="button" class="cq-btn" onclick="generarPDF()">📄 PDF</button>
+    <button type="button" class="cq-btn" onclick="verCopiar()">📥 Copiar para editarla</button>
+    <button type="button" class="cq-btn" onclick="verDenunciar()">🚩 Denunciar</button>
+    <a class="cq-btn" href="galeria.html">← Galería</a>
+  </div>
+</div>
 
 <!-- TABS -->
 <div class="tabs">
   <button class="tab-btn active" onclick="switchTab('general')" id="tab-general">📋 General</button>
   <button class="tab-btn" onclick="switchTab('rapeles')" id="tab-rapeles">🧗 Rápeles</button>
   <button class="tab-btn" onclick="switchTab('croquis')" id="tab-croquis">✏️ Croquis</button>
+  <button class="tab-btn" onclick="switchTab('cuenta')" id="tab-cuenta">👤 Cuenta</button>
 </div>
 
 <div class="status-bar">
@@ -1044,7 +1081,7 @@
   <div class="section" style="margin-top:1rem;">
     <div class="section-header"><span class="sec-icon">✏️</span><h2>Croquis del Barranco</h2></div>
     <div class="section-body">
-      <p style="font-family:var(--mono);font-size:0.62rem;color:var(--text-muted);letter-spacing:0.08em;margin-bottom:0.8rem;line-height:1.6;">
+      <p class="solo-edicion" style="font-family:var(--mono);font-size:0.62rem;color:var(--text-muted);letter-spacing:0.08em;margin-bottom:0.8rem;line-height:1.6;">
         Dibuja con el dedo o el ratón. «Perfil desde rápeles» crea la base con las alturas que hayas puesto. Con ✋ Mover el dedo desplaza la página en vez de dibujar.
       </p>
       <div class="cq-barras">
@@ -1086,11 +1123,76 @@
 
 </div><!-- /panel-croquis -->
 
+
+<!-- ══════════════════ PESTAÑA CUENTA ══════════════════ -->
+<div class="tab-panel" id="panel-cuenta">
+
+  <div class="section" style="margin-top:1rem;">
+    <div class="section-header"><span class="sec-icon">👤</span><h2>Mi cuenta</h2></div>
+    <div class="section-body">
+
+      <div id="cta-sin-servidor">
+        <p class="cta-texto">Las cuentas y la galería necesitan conexión. Sin ellas la herramienta funciona igual: tu ficha se queda guardada en este dispositivo.</p>
+      </div>
+
+      <div id="cta-acceso" hidden>
+        <p class="cta-texto">Con una cuenta puedes guardar tus fichas en la nube, abrirlas desde cualquier dispositivo y publicar las que tú quieras en la galería. Sin cuenta todo funciona igual y la ficha se queda solo en este dispositivo.</p>
+        <form id="cta-form" onsubmit="ctaEnviar(event)">
+          <div class="field-row cta-solo-registro" hidden>
+            <div class="field full"><label for="cta-nombre">Nombre público (se muestra en lo que publiques)</label>
+              <input class="cta-campo" type="text" id="cta-nombre" maxlength="40" autocomplete="nickname"></div>
+          </div>
+          <div class="field-row">
+            <div class="field full"><label for="cta-email">Correo</label>
+              <input class="cta-campo" type="email" id="cta-email" autocomplete="email" required></div>
+          </div>
+          <div class="field-row">
+            <div class="field full"><label for="cta-clave">Contraseña (mínimo 8 caracteres)</label>
+              <input class="cta-campo" type="password" id="cta-clave" minlength="8" maxlength="200" autocomplete="current-password" required></div>
+          </div>
+          <label class="cta-check cta-solo-registro" hidden><input type="checkbox" id="cta-priv"> <span>He leído y acepto el <a class="cta-enlace" href="privacidad.html" target="_blank" rel="noopener">aviso de privacidad</a>.</span></label>
+          <div class="actions" style="margin-top:0.8rem;">
+            <button class="btn-primary" type="submit" id="cta-enviar">Entrar</button>
+          </div>
+          <p class="cta-texto" style="margin-top:0.9rem;"><a href="#" id="cta-cambiar" onclick="ctaCambiarModo(event)">¿No tienes cuenta? Regístrate</a></p>
+        </form>
+      </div>
+
+      <div id="cta-dentro" hidden>
+        <p class="cta-texto" id="cta-saludo"></p>
+        <p class="cta-texto" id="cta-estado"></p>
+        <div class="actions" style="margin-top:0.4rem;">
+          <button class="btn-primary" type="button" id="cta-guardar" onclick="ctaGuardar()">☁️ Guardar en mi cuenta</button>
+          <button class="btn-secondary" type="button" id="cta-publicar" onclick="ctaPublicar()" hidden>🌍 Publicar en la galería</button>
+          <button class="btn-secondary" type="button" onclick="ctaNueva()">📄 Ficha nueva</button>
+        </div>
+        <h3 class="cta-sub">Mis fichas</h3>
+        <div id="cta-lista" class="cta-texto"></div>
+        <div id="cta-admin" hidden>
+          <h3 class="cta-sub">Denuncias pendientes</h3>
+          <div id="cta-denuncias" class="cta-texto"></div>
+        </div>
+        <div class="actions">
+          <button class="btn-secondary" type="button" onclick="ctaSalir()">Cerrar sesión</button>
+          <button class="btn-secondary" type="button" onclick="ctaBorrarCuenta()">Borrar mi cuenta</button>
+        </div>
+      </div>
+
+      <p class="cta-texto" style="margin-top:1.2rem;"><a href="galeria.html">🌍 Ver la galería pública de fichas</a> · <a href="privacidad.html">Privacidad</a></p>
+    </div>
+  </div>
+
+</div><!-- /panel-cuenta -->
+
 </main>
 
 <div class="toast" id="toast"></div>
 
 <script>
+// Con ./?ver=ID la herramienta muestra en solo lectura una ficha publicada (ver cuenta.js).
+const VER_ID = new URLSearchParams(location.search).get('ver');
+let modoVer = !!VER_ID;
+
 // ─── TABS ─────────────────────────────────────────────────────────────────────
 function switchTab(name) {
   document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
@@ -1968,7 +2070,7 @@ function generarPDF() {
     for (let p = 1; p <= np; p++) {
       doc.setPage(p);
       doc.setFont('helvetica', 'italic'); doc.setFontSize(7); doc.setTextColor(150, 150, 150);
-      txt('Pagina ' + p + ' de ' + np + '  |  Anexo I · Tema 6 · Curso de Reequipamiento de Barrancos · v202612161200', PW / 2, PH - 7, { align: 'center' });
+      txt('Pagina ' + p + ' de ' + np + '  |  Anexo I · Tema 6 · Curso de Reequipamiento de Barrancos · v202612161600', PW / 2, PH - 7, { align: 'center' });
       doc.setTextColor(0, 0, 0);
     }
 
@@ -2058,6 +2160,7 @@ function cargarEjemplo() {
   cqDeshacer = []; cqRehacer = []; cqActualizarBotones();
   fotos = []; fotosPintar(); fotosPersistir();
   guardarFicha();
+  if (typeof cuentaDesvincular === 'function') cuentaDesvincular();
   showToast('📋 Ejemplo cargado');
 }
 
@@ -2103,6 +2206,7 @@ function marcarGuardado(ts) {
 function guardarFicha() {
   clearTimeout(guardadoTimer);
   guardadoTimer = null;
+  if (modoVer) return;                 // viendo una ficha publicada: no se toca la del dispositivo
   try {
     const estado = recogerFicha();
     localStorage.setItem(STORAGE_KEY, JSON.stringify(estado));
@@ -2117,6 +2221,7 @@ function guardarFicha() {
 }
 
 function programarGuardado() {
+  if (modoVer) return;
   clearTimeout(guardadoTimer);
   guardadoTimer = setTimeout(guardarFicha, 400);
 }
@@ -2236,6 +2341,7 @@ function importarFicha(event) {
     aplicarEstado(estado);
     fotos = fotosSanear(estado.fotos); fotosPintar(); fotosPersistir();
     guardarFicha();
+    if (typeof cuentaDesvincular === 'function') cuentaDesvincular();
     showToast('⬆️ Ficha importada');
   };
   reader.readAsText(file);
@@ -2578,6 +2684,7 @@ function fotosDB() {
   });
 }
 function fotosPersistir() {
+  if (modoVer) return Promise.resolve();
   return fotosDB().then(db => new Promise((resolve, reject) => {
     const tx = db.transaction('fotos', 'readwrite');
     const st = tx.objectStore('fotos');
@@ -2666,14 +2773,17 @@ async function handleFotos(event) {
 // ─── INIT ─────────────────────────────────────────────────────────────────────
 // La ficha empieza vacía; «Cargar ejemplo» la rellena con un barranco de muestra.
 cqIniciarEditor();
-if (restaurarFicha()) {
+if (modoVer) {
+  initRapeles();
+} else if (restaurarFicha()) {
   showToast('💾 Ficha recuperada');
 } else {
   initRapeles();
 }
 updateProgress();
-fotosCargar();
+if (!modoVer) fotosCargar();
 </script>
+<script src="cuenta.js"></script>
 <script src="pwa.js" defer></script>
 </body>
 </html>

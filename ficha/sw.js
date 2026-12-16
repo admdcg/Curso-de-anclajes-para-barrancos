@@ -7,12 +7,15 @@
 //
 // Al publicar cambios hay que cambiar VERSION (y añadir a ARCHIVOS cualquier
 // archivo nuevo) para que los dispositivos renueven la copia.
-const VERSION = '202612161200';
+const VERSION = '202612161600';
 const PREFIJO = 'ficha-barranco-';
 const CACHE = PREFIJO + VERSION;
 const ARCHIVOS = [
   './',
   'index.html',
+  'galeria.html',
+  'privacidad.html',
+  'cuenta.js',
   'pwa.js',
   'manifest.webmanifest',
   'vendor/jspdf.umd.min.js',
@@ -88,6 +91,8 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  // La API (cuentas, fichas en la nube, galería) va siempre a la red, sin copia.
+  if (url.pathname.startsWith(new URL('api/', self.registration.scope).pathname)) return;
   const esPagina = request.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/');
   event.respondWith(esPagina ? redPrimero(request) : copiaPrimero(request));
 });
