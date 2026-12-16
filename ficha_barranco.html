@@ -509,6 +509,8 @@
   .add-rapel-btn:hover { border-color: var(--accent2); color: var(--accent); }
 
   /* Botones acción */
+  .header-back { margin-left: auto; align-self: flex-start; white-space: nowrap; font-family: var(--mono); font-size: 0.65rem; letter-spacing: 0.08em; color: var(--text-muted); text-decoration: none; padding: 0.3rem 0; }
+  .header-back:hover { color: var(--accent); }
   .actions { display: flex; gap: 0.8rem; margin-top: 1.5rem; flex-wrap: wrap; }
 
   .btn-primary {
@@ -698,7 +700,7 @@
     .rapel-card-header { background: #f0f0f0; }
     .rapel-num { color: #333; }
     .rapel-card-body { display: block !important; }
-    .mic-btn, .actions, .status-bar, .rec-indicator, .add-rapel-btn, .tab-btn { display: none !important; }
+    .mic-btn, .actions, .header-back, .status-bar, .rec-indicator, .add-rapel-btn, .tab-btn { display: none !important; }
     input, textarea, .small-input { color: black; background: white; }
     label { color: #555; }
   }
@@ -720,8 +722,9 @@
   <div class="header-icon">🏔️</div>
   <div class="header-text">
     <h1>Ficha del Barranco</h1>
-    <p>Curso de Reequipamiento · Anexo I · Tema 6 · v202603191430</p>
+    <p>Curso de Reequipamiento · Anexo I · Tema 6 · v202612160815</p>
   </div>
+  <a class="header-back" href="index.html">← Índice</a>
 </header>
 
 <!-- TABS -->
@@ -983,6 +986,9 @@
   <div class="actions">
     <button class="btn-primary" onclick="generarPDF()">📄 Generar PDF</button>
     <button class="btn-secondary" onclick="limpiarFicha()">🗑️ Limpiar</button>
+    <button class="btn-secondary" onclick="exportarFicha()" title="Descargar la ficha como archivo para pasarla a otro dispositivo">⬇️ Exportar ficha</button>
+    <button class="btn-secondary" onclick="document.getElementById('import-input').click()" title="Cargar una ficha exportada">⬆️ Importar ficha</button>
+    <input type="file" id="import-input" accept=".json,application/json" style="display:none" onchange="importarFicha(event)">
   </div>
 
 </div><!-- /panel-general -->
@@ -1887,7 +1893,7 @@ function generarPDF() {
     for (let p = 1; p <= np; p++) {
       doc.setPage(p);
       doc.setFont('helvetica', 'italic'); doc.setFontSize(7); doc.setTextColor(150, 150, 150);
-      txt('Pagina ' + p + ' de ' + np + '  |  Anexo I · Tema 6 · Curso de Reequipamiento de Barrancos · v202603191021', PW / 2, PH - 7, { align: 'center' });
+      txt('Pagina ' + p + ' de ' + np + '  |  Anexo I · Tema 6 · Curso de Reequipamiento de Barrancos · v202612160815', PW / 2, PH - 7, { align: 'center' });
       doc.setTextColor(0, 0, 0);
     }
 
@@ -2036,11 +2042,13 @@ function aplicarRapel(id, d) {
   });
 }
 
-// Devuelve true si había una ficha guardada y se ha recuperado.
-function restaurarFicha() {
-  let estado;
-  try { estado = JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch (e) { return false; }
-  if (!estado || typeof estado.campos !== 'object' || !Array.isArray(estado.rapeles)) return false;
+function estadoValido(estado) {
+  return !!estado && typeof estado === 'object' && !!estado.campos &&
+         typeof estado.campos === 'object' && Array.isArray(estado.rapeles);
+}
+
+// Vuelca en pantalla un estado ya validado (guardado o importado).
+function aplicarEstado(estado) {
 
   CAMPOS_FICHA.forEach(id => {
     const el = document.getElementById(id);
@@ -2063,8 +2071,59 @@ function restaurarFicha() {
   });
 
   updateProgress();
+}
+
+// Devuelve true si había una ficha guardada y se ha recuperado.
+function restaurarFicha() {
+  let estado;
+  try { estado = JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch (e) { return false; }
+  if (!estadoValido(estado)) return false;
+  aplicarEstado(estado);
   if (estado.guardado) marcarGuardado(estado.guardado);
   return true;
+}
+
+// ─── EXPORTAR / IMPORTAR FICHA (archivo .json) ────────────────────────────────
+// Sirve para pasar una ficha a otro dispositivo o archivarla antes de empezar
+// otra. No incluye fotos ni adjuntos.
+function exportarFicha() {
+  stopRecording();
+  const estado = recogerFicha();
+  estado.tipo = 'ficha_barranco';
+  // Nombre de archivo solo ASCII: con acentos o ñ algunos navegadores lo descartan.
+  const nombre = (estado.campos.nombre || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'barranco';
+  const fecha = new Date(estado.guardado).toISOString().slice(0, 10);
+  const blob = new Blob([JSON.stringify(estado, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'ficha_' + nombre + '_' + fecha + '.json';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  showToast('⬇️ Ficha exportada');
+}
+
+function importarFicha(event) {
+  const input = event.target;
+  const file = input.files && input.files[0];
+  input.value = '';   // permite volver a elegir el mismo archivo
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onerror = () => showToast('⚠️ No se pudo leer el archivo');
+  reader.onload = () => {
+    let estado;
+    try { estado = JSON.parse(reader.result); } catch (e) { estado = null; }
+    if (!estadoValido(estado)) { showToast('⚠️ El archivo no es una ficha exportada'); return; }
+    const nombre = String(estado.campos.nombre || 'sin nombre');
+    if (!confirm('¿Sustituir la ficha actual por «' + nombre + '» (' + estado.rapeles.length + ' rápeles)?')) return;
+    stopRecording();
+    aplicarEstado(estado);
+    guardarFicha();
+    showToast('⬆️ Ficha importada');
+  };
+  reader.readAsText(file);
 }
 
 // Cualquier edición (teclado, botones, pegar…) programa un guardado; al
