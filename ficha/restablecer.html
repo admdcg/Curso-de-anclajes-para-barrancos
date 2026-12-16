@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nueva contraseña · Ficha del Barranco</title>
+<meta name="theme-color" content="#0f1a0c">
+<meta name="robots" content="noindex">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<style>
+  body { background:#0f1410; color:#d4e8cc; font-family:'Barlow',sans-serif; line-height:1.6; margin:0; padding:1.5rem 1rem 3rem; }
+  main { max-width:420px; margin:0 auto; }
+  h1 { font-family:'Barlow Condensed',sans-serif; text-transform:uppercase; letter-spacing:0.08em; color:#7ec850; font-size:1.7rem; margin-bottom:0.6rem; }
+  p { color:#b9cfb1; font-size:0.95rem; }
+  a { color:#7ec850; }
+  label { display:block; font-size:0.8rem; text-transform:uppercase; letter-spacing:0.08em; color:#8fae86; margin:1rem 0 0.3rem; }
+  input { width:100%; box-sizing:border-box; background:#162013; border:1px solid #2d4226; border-radius:6px; color:#e6f5df; font:inherit; font-size:1rem; padding:0.65rem 0.75rem; }
+  input:focus { outline:2px solid #7ec850; outline-offset:1px; }
+  button { margin-top:1.2rem; width:100%; background:#7ec850; color:#0f1410; border:0; border-radius:6px; font:inherit; font-weight:700; font-size:1rem; padding:0.75rem; cursor:pointer; }
+  button:disabled { opacity:0.6; cursor:default; }
+  #aviso { margin-top:1rem; padding:0.7rem 0.8rem; border-radius:6px; background:#23361c; border:1px solid #3d5a33; }
+  #aviso.error { background:#3a1c1c; border-color:#7a3a3a; color:#f0c4c4; }
+</style>
+</head>
+<body>
+<main>
+  <p><a href="./">← Volver a la ficha</a></p>
+  <h1>Nueva contraseña</h1>
+  <form id="form">
+    <p>Elige la contraseña nueva de tu cuenta. Al cambiarla se cerrará la sesión en todos tus dispositivos.</p>
+    <label for="clave">Contraseña nueva (mínimo 8 caracteres)</label>
+    <input type="password" id="clave" minlength="8" maxlength="200" autocomplete="new-password" required>
+    <label for="clave2">Repítela</label>
+    <input type="password" id="clave2" minlength="8" maxlength="200" autocomplete="new-password" required>
+    <button type="submit" id="enviar">Cambiar contraseña</button>
+  </form>
+  <p id="aviso" role="status" hidden></p>
+</main>
+<script>
+'use strict';
+const token = new URLSearchParams(location.hash.slice(1)).get('t') || '';
+const form = document.getElementById('form');
+const aviso = document.getElementById('aviso');
+function decir(html, error) { aviso.innerHTML = html; aviso.className = error ? 'error' : ''; aviso.hidden = false; }
+
+if (!token) { form.hidden = true; decir('Este enlace no es válido. Pide uno nuevo desde la pestaña «Cuenta» de <a href="./">la ficha</a>.', true); }
+
+form.addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const clave = document.getElementById('clave').value;
+  if (clave !== document.getElementById('clave2').value) { decir('Las dos contraseñas no coinciden.', true); return; }
+  const boton = document.getElementById('enviar');
+  boton.disabled = true;
+  try {
+    const r = await fetch('api/restablecer', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'ficha' },
+      credentials: 'same-origin',
+      body: JSON.stringify({ token, clave }),
+    });
+    let j = null;
+    try { j = await r.json(); } catch (e) {}
+    if (!r.ok) throw new Error((j && j.error) || 'Error del servidor (' + r.status + ').');
+    form.hidden = true;
+    history.replaceState(null, '', location.pathname);
+    decir('Contraseña cambiada. Ya puedes <a href="./">entrar con la nueva</a> desde la pestaña «Cuenta».');
+  } catch (e) {
+    const texto = document.createElement('span');
+    texto.textContent = e instanceof TypeError ? 'Sin conexión con el servidor.' : e.message;
+    decir(texto.innerHTML, true);
+  }
+  boton.disabled = false;
+});
+</script>
+</body>
+</html>

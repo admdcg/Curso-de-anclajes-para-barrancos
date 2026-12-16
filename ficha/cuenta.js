@@ -7,6 +7,7 @@
 const REMOTA_KEY = 'ficha_barranco_remota';   // qué ficha de la nube se está editando
 let ctaUsuario = null;
 let ctaDisponible = false;      // ¿hay servidor con API?
+let ctaRecuperacion = false;    // ¿el servidor puede enviar el correo de recuperación?
 let ctaRegistro = false;        // formulario en modo registro o entrada
 let ctaRemota = null;           // {id, publica, guardada}
 
@@ -63,6 +64,7 @@ function ctaPintar() {
   $c('cta-enviar').textContent = ctaRegistro ? 'Crear cuenta' : 'Entrar';
   $c('cta-cambiar').textContent = ctaRegistro ? '¿Ya tienes cuenta? Entra' : '¿No tienes cuenta? Regístrate';
   $c('cta-clave').autocomplete = ctaRegistro ? 'new-password' : 'current-password';
+  $c('cta-olvido-p').hidden = ctaRegistro || !ctaRecuperacion;
 
   if (!ctaUsuario) return;
   $c('cta-saludo').textContent = 'Has entrado como ' + ctaUsuario.nombre + ' (' + ctaUsuario.email + ').';
@@ -162,6 +164,17 @@ async function ctaEnviar(ev) {
     ctaPintar(); ctaCargarLista();
   } catch (e) { showToast('⚠️ ' + e.message); }
   $c('cta-enviar').disabled = false;
+}
+
+// Pide el correo con el enlace para elegir una contraseña nueva.
+async function ctaOlvido(ev) {
+  ev.preventDefault();
+  const email = $c('cta-email').value.trim();
+  if (!email) { showToast('✉️ Escribe tu correo arriba y vuelve a pulsar'); $c('cta-email').focus(); return; }
+  try {
+    await api('POST', '/recuperar', { email });
+    alert('Si hay una cuenta con ese correo, te hemos enviado un enlace para elegir una contraseña nueva.\n\nVale 60 minutos. Mira también en la carpeta de correo no deseado.');
+  } catch (e) { showToast('⚠️ ' + e.message); }
 }
 
 async function ctaSalir() {
@@ -336,6 +349,7 @@ async function verDenunciar() {
     if (!('usuario' in r)) throw new Error('sin API');
     ctaDisponible = true;
     ctaUsuario = r.usuario;
+    ctaRecuperacion = !!r.recuperacion;
   } catch (e) { ctaDisponible = false; }
   ctaPintar();
   if (modoVer) {

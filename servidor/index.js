@@ -10,6 +10,11 @@
 //   DATABASE_URL  conexión a Postgres (obligatoria)
 //   PORT          puerto de escucha (por defecto 3000)
 //   ADMIN_EMAIL   correo de la cuenta con permisos de administración (opcional)
+//
+// Recuperación de contraseña por correo (opcional; sin estas variables se desactiva):
+//   BREVO_API_KEY o RESEND_API_KEY   clave del servicio de envío de correos
+//   CORREO_REMITENTE                 dirección desde la que se envía (verificada en ese servicio)
+//   URL_PUBLICA                      dirección pública de la web; en Railway se deduce sola
 'use strict';
 
 const path = require('path');
@@ -21,6 +26,13 @@ const PORT = Number(process.env.PORT) || 3000;
 const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
 const DIR_FICHA = path.join(__dirname, '..', 'ficha');
 
+const BREVO_API_KEY = (process.env.BREVO_API_KEY || '').trim();
+const RESEND_API_KEY = (process.env.RESEND_API_KEY || '').trim();
+const CORREO_REMITENTE = (process.env.CORREO_REMITENTE || '').trim();
+const URL_PUBLICA = (process.env.URL_PUBLICA ||
+  (process.env.RAILWAY_PUBLIC_DOMAIN ? 'https://' + process.env.RAILWAY_PUBLIC_DOMAIN : '')).trim().replace(/\/+$/, '');
+const RECUPERACION_ACTIVA = !!((BREVO_API_KEY || RESEND_API_KEY) && CORREO_REMITENTE && URL_PUBLICA);
+
 if (!process.env.DATABASE_URL) {
   console.error('Falta la variable DATABASE_URL');
   process.exit(1);
@@ -29,6 +41,7 @@ const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 10 });
 
 // ─── Límites ─────────────────────────────────────────────────────────────────
 const SESION_DIAS = 30;
+const RECUPERAR_MINUTOS = 60;         // validez del enlace de recuperación
 const MAX_FICHAS_USUARIO = 200;
 const MAX_FOTOS = 24;
 const MAX_FOTO_CHARS = 1_200_000;       // ~900 KB de imagen en base64
@@ -89,6 +102,12 @@ async function prepararBD() {
       resuelta    BOOLEAN NOT NULL DEFAULT false,
       creada      TIMESTAMPTZ NOT NULL DEFAULT now()
     );
+    CREATE TABLE IF NOT EXISTS recuperaciones (
+      token_hash  TEXT PRIMARY KEY,
+      usuario_id  BIGINT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+      caduca      TIMESTAMPTZ NOT NULL,
+      creada      TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
   `);
 }
 
@@ -131,6 +150,28 @@ async function abrirSesion(req, res, usuarioId) {
   await pool.query(`INSERT INTO sesiones (token_hash, usuario_id, caduca) VALUES ($1, $2, now() + $3 * interval '1 day')`,
     [hashToken(token), usuarioId, SESION_DIAS]);
   ponerCookie(req, res, token, SESION_DIAS * 86400);
+}
+
+// Envía un correo con el servicio configurado (Brevo o Resend) por su API HTTPS.
+async function enviarCorreo(para, asunto, textoPlano, html) {
+  let url, cabeceras, cuerpo;
+  if (BREVO_API_KEY) {
+    url = process.env.CORREO_API_URL || 'https://api.brevo.com/v3/smtp/email';
+    cabeceras = { 'api-key': BREVO_API_KEY };
+    cuerpo = { sender: { name: 'Ficha del Barranco', email: CORREO_REMITENTE }, to: [{ email: para }],
+               subject: asunto, textContent: textoPlano, htmlContent: html };
+  } else {
+    url = process.env.CORREO_API_URL || 'https://api.resend.com/emails';
+    cabeceras = { Authorization: 'Bearer ' + RESEND_API_KEY };
+    cuerpo = { from: 'Ficha del Barranco <' + CORREO_REMITENTE + '>', to: [para], subject: asunto, text: textoPlano, html };
+  }
+  const r = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...cabeceras },
+    body: JSON.stringify(cuerpo),
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!r.ok) throw new Error('El servicio de correo respondió ' + r.status + ': ' + (await r.text()).slice(0, 300));
 }
 
 const esAdmin = u => !!u && !!ADMIN_EMAIL && u.email === ADMIN_EMAIL;
@@ -312,7 +353,58 @@ api.post('/salir', envolver(async (req, res) => {
   res.json({ ok: true });
 }));
 
-api.get('/yo', (req, res) => res.json({ usuario: req.usuario ? vistaUsuario(req.usuario) : null }));
+api.get('/yo', (req, res) => res.json({ usuario: req.usuario ? vistaUsuario(req.usuario) : null, recuperacion: RECUPERACION_ACTIVA }));
+
+// ── Recuperación de contraseña ──
+// Se responde siempre lo mismo, exista o no la cuenta, para no revelar qué correos están registrados.
+const limiteRecuperar = limitador(5, 60 * 60_000);
+
+api.post('/recuperar', limiteRecuperar, envolver(async (req, res) => {
+  if (!RECUPERACION_ACTIVA) throw new ErrorHTTP(503, 'La recuperación por correo no está disponible.');
+  const email = texto(req.body.email, 255).toLowerCase();
+  if (!RE_EMAIL.test(email)) throw new ErrorHTTP(400, 'Escribe un correo válido.');
+  res.json({ ok: true });
+
+  // El resto ocurre después de responder: así el tiempo de respuesta no delata si la cuenta existe.
+  try {
+    const u = (await pool.query('SELECT id, nombre FROM usuarios WHERE email = $1', [email])).rows[0];
+    if (!u) return;
+    // Como mucho un correo cada 2 minutos por cuenta.
+    const reciente = await pool.query(
+      `SELECT 1 FROM recuperaciones WHERE usuario_id = $1 AND creada > now() - interval '2 minutes'`, [u.id]);
+    if (reciente.rows.length) return;
+    const token = crypto.randomBytes(32).toString('base64url');
+    await pool.query('DELETE FROM recuperaciones WHERE usuario_id = $1 OR caduca < now()', [u.id]);
+    await pool.query(`INSERT INTO recuperaciones (token_hash, usuario_id, caduca) VALUES ($1, $2, now() + $3 * interval '1 minute')`,
+      [hashToken(token), u.id, RECUPERAR_MINUTOS]);
+    // El token va en el fragmento (#): no llega a los registros del servidor.
+    const enlace = URL_PUBLICA + '/restablecer.html#t=' + token;
+    const plano = 'Hola:\n\nAlguien ha pedido cambiar la contraseña de tu cuenta en la Ficha del Barranco.\n' +
+      'Para elegir una contraseña nueva abre este enlace (vale ' + RECUPERAR_MINUTOS + ' minutos y un solo uso):\n\n' + enlace +
+      '\n\nSi no has sido tú, ignora este correo: tu contraseña no cambia.\n';
+    const html = '<p>Hola:</p><p>Alguien ha pedido cambiar la contraseña de tu cuenta en la <strong>Ficha del Barranco</strong>.</p>' +
+      '<p><a href="' + enlace + '">Elegir una contraseña nueva</a> (el enlace vale ' + RECUPERAR_MINUTOS + ' minutos y un solo uso).</p>' +
+      '<p>Si no has sido tú, ignora este correo: tu contraseña no cambia.</p>';
+    await enviarCorreo(email, 'Cambiar tu contraseña · Ficha del Barranco', plano, html);
+  } catch (e) { console.error('No se pudo enviar el correo de recuperación:', e.message); }
+}));
+
+api.post('/restablecer', limiteAcceso, envolver(async (req, res) => {
+  const token = typeof req.body.token === 'string' ? req.body.token.slice(0, 200) : '';
+  const clave = typeof req.body.clave === 'string' ? req.body.clave : '';
+  if (clave.length < 8 || clave.length > 200) throw new ErrorHTTP(400, 'La contraseña debe tener al menos 8 caracteres.');
+  const nueva = await hashClave(clave);
+  await enTransaccion(async c => {
+    const r = await c.query('DELETE FROM recuperaciones WHERE token_hash = $1 AND caduca > now() RETURNING usuario_id', [hashToken(token)]);
+    if (!token || !r.rows[0]) throw new ErrorHTTP(400, 'El enlace no es válido o ha caducado. Pide uno nuevo.');
+    const id = r.rows[0].usuario_id;
+    await c.query('UPDATE usuarios SET clave = $2 WHERE id = $1', [id, nueva]);
+    await c.query('DELETE FROM recuperaciones WHERE usuario_id = $1', [id]);
+    await c.query('DELETE FROM sesiones WHERE usuario_id = $1', [id]);   // cierra las sesiones abiertas en otros dispositivos
+  });
+  ponerCookie(req, res, '', 0);
+  res.json({ ok: true });
+}));
 
 api.delete('/cuenta', conSesion, limiteAcceso, envolver(async (req, res) => {
   const clave = typeof req.body.clave === 'string' ? req.body.clave.slice(0, 200) : '';
