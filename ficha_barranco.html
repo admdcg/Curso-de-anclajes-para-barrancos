@@ -4,9 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <title>Ficha del Barranco</title>
+<meta name="theme-color" content="#0f1a0c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
 <script src="vendor/jspdf.umd.min.js"></script>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow+Condensed:wght@400;600;700;900&family=Barlow:wght@400;500&display=swap');
+  @import url('vendor/fonts/fonts.css');
 
   :root {
     --bg: #0f1410;
@@ -722,7 +726,7 @@
   <div class="header-icon">🏔️</div>
   <div class="header-text">
     <h1>Ficha del Barranco</h1>
-    <p>Curso de Reequipamiento · Anexo I · Tema 6 · v202612160815</p>
+    <p>Curso de Reequipamiento · Anexo I · Tema 6 · v202612160900</p>
   </div>
   <a class="header-back" href="index.html">← Índice</a>
 </header>
@@ -1893,7 +1897,7 @@ function generarPDF() {
     for (let p = 1; p <= np; p++) {
       doc.setPage(p);
       doc.setFont('helvetica', 'italic'); doc.setFontSize(7); doc.setTextColor(150, 150, 150);
-      txt('Pagina ' + p + ' de ' + np + '  |  Anexo I · Tema 6 · Curso de Reequipamiento de Barrancos · v202612160815', PW / 2, PH - 7, { align: 'center' });
+      txt('Pagina ' + p + ' de ' + np + '  |  Anexo I · Tema 6 · Curso de Reequipamiento de Barrancos · v202612160900', PW / 2, PH - 7, { align: 'center' });
       doc.setTextColor(0, 0, 0);
     }
 
@@ -2189,5 +2193,6 @@ setTimeout(() => {
 
 updateProgress();
 </script>
+<script src="pwa.js" defer></script>
 </body>
 </html>
