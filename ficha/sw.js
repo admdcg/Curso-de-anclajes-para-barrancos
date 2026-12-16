@@ -7,7 +7,7 @@
 //
 // Al publicar cambios hay que cambiar VERSION (y añadir a ARCHIVOS cualquier
 // archivo nuevo) para que los dispositivos renueven la copia.
-const VERSION = '202612161600';
+const VERSION = '202612161700';
 const PREFIJO = 'ficha-barranco-';
 const CACHE = PREFIJO + VERSION;
 const ARCHIVOS = [
