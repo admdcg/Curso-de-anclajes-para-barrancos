@@ -90,8 +90,6 @@ async function prepararBD() {
       creada      TIMESTAMPTZ NOT NULL DEFAULT now()
     );
   `);
-  // TEMPORAL: retira la cuenta de prueba que dejó la verificación del despliegue.
-  await pool.query("DELETE FROM usuarios WHERE email LIKE 'prueba-despliegue-%@example.com'");
 }
 
 // ─── Utilidades ──────────────────────────────────────────────────────────────
