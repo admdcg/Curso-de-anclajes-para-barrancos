@@ -1,7 +1,7 @@
 {
-  "name": "Reequipamiento de Barrancos",
-  "short_name": "Barrancos",
-  "description": "Autoevaluaciones del curso y ficha de campo del barranco, disponibles sin conexión.",
+  "name": "Autoevaluaciones · Reequipamiento de Barrancos",
+  "short_name": "Tests barrancos",
+  "description": "Autoevaluaciones del curso de reequipamiento de barrancos, disponibles sin conexión.",
   "lang": "es",
   "start_url": "index.html",
   "scope": "./",

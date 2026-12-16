@@ -1,14 +1,15 @@
-// Service worker: guarda toda la web en el dispositivo para usarla sin cobertura.
+// Service worker de las autoevaluaciones: la guarda en el dispositivo para usarla sin cobertura.
 //
-// - Al instalarse descarga todas las páginas, jsPDF, tipografías e iconos.
+// - Al instalarse descarga todos los archivos de la lista ARCHIVOS.
 // - Páginas HTML: primero la red (para recibir siempre la última versión) y,
 //   si no hay conexión o tarda más de 4 s, la copia guardada.
 // - Resto de archivos: primero la copia guardada.
 //
 // Al publicar cambios hay que cambiar VERSION (y añadir a ARCHIVOS cualquier
 // archivo nuevo) para que los dispositivos renueven la copia.
-const VERSION = '202612160900';
-const CACHE = 'barrancos-' + VERSION;
+const VERSION = '202612161000';
+const PREFIJO = 'tests-barrancos-';
+const CACHE = PREFIJO + VERSION;
 const ARCHIVOS = [
   './',
   'autoevaluacion_serie_X.html',
@@ -32,14 +33,7 @@ const ARCHIVOS = [
   'index.html',
   'pwa.js',
   'manifest.webmanifest',
-  'vendor/jspdf.umd.min.js',
   'vendor/fonts/fonts.css',
-  'vendor/fonts/barlow-condensed-latin-400-normal.woff2',
-  'vendor/fonts/barlow-condensed-latin-600-normal.woff2',
-  'vendor/fonts/barlow-condensed-latin-700-normal.woff2',
-  'vendor/fonts/barlow-condensed-latin-900-normal.woff2',
-  'vendor/fonts/barlow-latin-400-normal.woff2',
-  'vendor/fonts/barlow-latin-500-normal.woff2',
   'vendor/fonts/ibm-plex-mono-latin-400-normal.woff2',
   'vendor/fonts/ibm-plex-mono-latin-500-normal.woff2',
   'vendor/fonts/ibm-plex-sans-latin-300-normal.woff2',
@@ -51,7 +45,6 @@ const ARCHIVOS = [
   'vendor/fonts/outfit-latin-400-normal.woff2',
   'vendor/fonts/outfit-latin-600-normal.woff2',
   'vendor/fonts/outfit-latin-700-normal.woff2',
-  'vendor/fonts/share-tech-mono-latin-400-normal.woff2',
   'vendor/fonts/syne-latin-700-normal.woff2',
   'vendor/fonts/syne-latin-800-normal.woff2',
   'icons/icon.svg',
@@ -73,15 +66,15 @@ self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
       .then(claves => Promise.all(claves
-        .filter(c => c.startsWith('barrancos-') && c !== CACHE)
+        .filter(c => c.startsWith(PREFIJO) && c !== CACHE)
         .map(c => caches.delete(c))))
       .then(() => self.clients.claim())
   );
 });
 
-// Los enlaces llevan ?v=...; la copia guardada se busca sin ese parámetro.
+// Los enlaces pueden llevar ?v=...; la copia guardada se busca sin ese parámetro.
 function enCache(request) {
-  return caches.match(request, { ignoreSearch: true });
+  return caches.open(CACHE).then(cache => cache.match(request, { ignoreSearch: true }));
 }
 
 function guardar(request, response) {
@@ -118,6 +111,8 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  // La Ficha del Barranco es una herramienta aparte, con su propio service worker.
+  if (url.pathname.startsWith(new URL('ficha/', self.registration.scope).pathname)) return;
   const esPagina = request.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/');
   event.respondWith(esPagina ? redPrimero(request) : copiaPrimero(request));
 });

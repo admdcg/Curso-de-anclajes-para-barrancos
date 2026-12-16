@@ -1,12 +1,5 @@
 /* Tipografías servidas en local (subconjunto latin, woff2), copiadas sin modificar de los
    paquetes npm @fontsource/*. Licencia SIL OFL 1.1: ver LICENSE-*.txt en esta carpeta. */
-@font-face{font-family:'Share Tech Mono';font-style:normal;font-weight:400;font-display:swap;src:url('share-tech-mono-latin-400-normal.woff2') format('woff2')}
-@font-face{font-family:'Barlow Condensed';font-style:normal;font-weight:400;font-display:swap;src:url('barlow-condensed-latin-400-normal.woff2') format('woff2')}
-@font-face{font-family:'Barlow Condensed';font-style:normal;font-weight:600;font-display:swap;src:url('barlow-condensed-latin-600-normal.woff2') format('woff2')}
-@font-face{font-family:'Barlow Condensed';font-style:normal;font-weight:700;font-display:swap;src:url('barlow-condensed-latin-700-normal.woff2') format('woff2')}
-@font-face{font-family:'Barlow Condensed';font-style:normal;font-weight:900;font-display:swap;src:url('barlow-condensed-latin-900-normal.woff2') format('woff2')}
-@font-face{font-family:'Barlow';font-style:normal;font-weight:400;font-display:swap;src:url('barlow-latin-400-normal.woff2') format('woff2')}
-@font-face{font-family:'Barlow';font-style:normal;font-weight:500;font-display:swap;src:url('barlow-latin-500-normal.woff2') format('woff2')}
 @font-face{font-family:'Outfit';font-style:normal;font-weight:300;font-display:swap;src:url('outfit-latin-300-normal.woff2') format('woff2')}
 @font-face{font-family:'Outfit';font-style:normal;font-weight:400;font-display:swap;src:url('outfit-latin-400-normal.woff2') format('woff2')}
 @font-face{font-family:'Outfit';font-style:normal;font-weight:600;font-display:swap;src:url('outfit-latin-600-normal.woff2') format('woff2')}
