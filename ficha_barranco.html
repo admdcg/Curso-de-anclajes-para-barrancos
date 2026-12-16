@@ -123,13 +123,16 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 0.7rem;
     font-family: var(--mono);
     font-size: 0.65rem;
     color: var(--text-muted);
     letter-spacing: 0.1em;
   }
+  #saveStatus { margin-left: auto; white-space: nowrap; opacity: 0.8; }
+  #progressLabel { white-space: nowrap; }
 
-  .progress-bar { width: 120px; height: 4px; background: var(--surface2); border-radius: 2px; overflow: hidden; }
+  .progress-bar { flex: 0 1 120px; min-width: 40px; width: 120px; height: 4px; background: var(--surface2); border-radius: 2px; overflow: hidden; }
   .progress-fill { height: 100%; background: var(--accent); transition: width 0.4s ease; border-radius: 2px; }
 
   main {
@@ -729,6 +732,7 @@
 
 <div class="status-bar">
   <span id="statusText">CAMPOS COMPLETADOS</span>
+  <span id="saveStatus" title="Último guardado automático en este dispositivo"></span>
   <div style="display:flex;align-items:center;gap:0.7rem;">
     <span id="progressLabel">0 / 16</span>
     <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
@@ -1070,6 +1074,7 @@ function startRecording(fieldId) {
     field.value = finalTranscript + interim;
     updateRapelSummary();
     updateProgress();
+    programarGuardado();
   };
 
   recognition.onerror = (e) => {
@@ -1336,6 +1341,7 @@ function getGPS(punto) {
       btn.querySelector('.geo-icon').textContent = '✅';
       status.textContent = '';
       updateProgress();
+      programarGuardado();
       showToast(`📍 ${punto === 'inicio' ? 'Inicio' : 'Final'} capturado · ±${Math.round(acc)}m`);
     },
     (err) => {
@@ -1940,7 +1946,143 @@ function precargarDatos() {
   setEstado('Mixto');
 }
 
+// ─── GUARDADO AUTOMÁTICO (localStorage) ───────────────────────────────────────
+// Guarda campos de texto, estado, coordenadas y rápeles. Las fotos y adjuntos
+// no se guardan: superan el límite de localStorage.
+const STORAGE_KEY = 'ficha_barranco_v1';
+const CAMPOS_FICHA = ['nombre','localidad','municipio','graduacion',
+  'desc_barranco','desc_acceso','desc_descenso','desc_retorno',
+  'coord_ini_x','coord_ini_y','coord_fin_x','coord_fin_y',
+  't_acceso','t_descenso','t_retorno',
+  'escapes','rapel','cuerdas','vehiculos','observaciones','estado_anclajes'];
+const CAMPOS_RAPEL = ['sit','alt','tipo','obs','escape','pista','sendero',
+  'cobmovistar','cobvodafone','coborange','cobotra'];
+const OPERADORAS = ['movistar','vodafone','orange','otra'];
+let guardadoTimer = null;
+let guardadoFallido = false;
+
+function recogerFicha() {
+  const campos = {};
+  CAMPOS_FICHA.forEach(id => { campos[id] = document.getElementById(id)?.value ?? ''; });
+  const rapeles = [...document.querySelectorAll('.rapel-card')].map(card => {
+    const id = card.id.replace('card-', '');
+    const r = {};
+    CAMPOS_RAPEL.forEach(k => { r[k] = document.getElementById(id + '-' + k)?.value ?? ''; });
+    return r;
+  });
+  const wgs = {
+    inicio: document.getElementById('geo-wgs-inicio')?.textContent || '',
+    fin:    document.getElementById('geo-wgs-fin')?.textContent || ''
+  };
+  return { v: 1, guardado: Date.now(), campos, rapeles, wgs };
+}
+
+function marcarGuardado(ts) {
+  const el = document.getElementById('saveStatus');
+  if (!el) return;
+  const d = new Date(ts);
+  const p = n => String(n).padStart(2, '0');
+  el.textContent = '💾 ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+
+function guardarFicha() {
+  clearTimeout(guardadoTimer);
+  guardadoTimer = null;
+  try {
+    const estado = recogerFicha();
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(estado));
+    marcarGuardado(estado.guardado);
+    guardadoFallido = false;
+  } catch (e) {
+    const el = document.getElementById('saveStatus');
+    if (el) el.textContent = '⚠️ sin guardar';
+    if (!guardadoFallido) showToast('⚠️ No se puede guardar en este navegador');
+    guardadoFallido = true;
+  }
+}
+
+function programarGuardado() {
+  clearTimeout(guardadoTimer);
+  guardadoTimer = setTimeout(guardarFicha, 400);
+}
+
+// Rellena una tarjeta de rápel ya creada asignando valores por DOM (no por
+// innerHTML), para que comillas u otros caracteres del texto no rompan nada.
+function aplicarRapel(id, d) {
+  const card = document.getElementById('card-' + id);
+  if (!card) return;
+  ['sit','alt','obs','tipo'].forEach(k => {
+    const el = document.getElementById(id + '-' + k);
+    if (el) el.value = d[k] || '';
+  });
+  const tipos = (d.tipo || '').split(',').map(t => t.trim()).filter(Boolean);
+  card.querySelectorAll('.tipo-btn').forEach(b => b.classList.toggle('active', tipos.includes(b.textContent)));
+  ['escape','pista','sendero'].forEach(k => {
+    const hidden = document.getElementById(id + '-' + k);
+    if (!hidden) return;
+    const val = (d[k] === 'S' || d[k] === 'N') ? d[k] : '';
+    hidden.value = val;
+    const grupo = hidden.parentElement.querySelector('.sn-toggle');
+    if (grupo) {
+      grupo.querySelector('.sn-btn.s').classList.toggle('active', val === 'S');
+      grupo.querySelector('.sn-btn.n').classList.toggle('active', val === 'N');
+    }
+  });
+  OPERADORAS.forEach(op => {
+    const hidden = document.getElementById(id + '-cob' + op);
+    const val = /^[0-4]$/.test(String(d['cob' + op])) ? String(d['cob' + op]) : '-';
+    if (hidden) hidden.value = val;
+    setCobValue(id + '-cob-' + op, val);
+  });
+}
+
+// Devuelve true si había una ficha guardada y se ha recuperado.
+function restaurarFicha() {
+  let estado;
+  try { estado = JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch (e) { return false; }
+  if (!estado || typeof estado.campos !== 'object' || !Array.isArray(estado.rapeles)) return false;
+
+  CAMPOS_FICHA.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = estado.campos[id] || '';
+  });
+  const clases = { 'Malo':'malo','Regular':'regular','Bueno':'bueno','Mixto':'mixto' };
+  const cls = clases[estado.campos.estado_anclajes];
+  document.querySelectorAll('.estado-btn').forEach(b => b.classList.remove('sel'));
+  if (cls) document.querySelectorAll('.estado-btn.' + cls).forEach(b => b.classList.add('sel'));
+  else document.getElementById('estado_anclajes').value = '';
+
+  document.getElementById('rapeles-container').innerHTML = '';
+  rapelCount = 0;
+  estado.rapeles.forEach(d => { addRapel(); aplicarRapel('r' + rapelCount, d || {}); });
+  updateRapelSummary();
+
+  ['inicio','fin'].forEach(p => {
+    const el = document.getElementById('geo-wgs-' + p);
+    if (el) el.textContent = estado.wgs?.[p] || '';
+  });
+
+  updateProgress();
+  if (estado.guardado) marcarGuardado(estado.guardado);
+  return true;
+}
+
+// Cualquier edición (teclado, botones, pegar…) programa un guardado; al
+// ocultar o cerrar la página se guarda de inmediato lo que estuviera pendiente.
+document.addEventListener('input', programarGuardado);
+document.addEventListener('change', programarGuardado);
+document.querySelector('main').addEventListener('click', e => {
+  if (e.target.closest('button')) programarGuardado();
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden' && guardadoTimer) guardarFicha();
+});
+window.addEventListener('pagehide', () => { if (guardadoTimer) guardarFicha(); });
+
 // ─── INIT ─────────────────────────────────────────────────────────────────────
+if (restaurarFicha()) {
+  showToast('💾 Ficha recuperada');
+} else {
 precargarDatos();
 
 // Rápeles del ejemplo
@@ -1984,6 +2126,7 @@ setTimeout(() => {
   });
   updateProgress();
 }, 100);
+}
 
 updateProgress();
 </script>
