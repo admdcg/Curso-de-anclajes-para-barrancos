@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <title>Ficha del Barranco</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="vendor/jspdf.umd.min.js"></script>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow+Condensed:wght@400;600;700;900&family=Barlow:wght@400;500&display=swap');
 
@@ -123,13 +123,16 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 0.7rem;
     font-family: var(--mono);
     font-size: 0.65rem;
     color: var(--text-muted);
     letter-spacing: 0.1em;
   }
+  #saveStatus { margin-left: auto; white-space: nowrap; opacity: 0.8; }
+  #progressLabel { white-space: nowrap; }
 
-  .progress-bar { width: 120px; height: 4px; background: var(--surface2); border-radius: 2px; overflow: hidden; }
+  .progress-bar { flex: 0 1 120px; min-width: 40px; width: 120px; height: 4px; background: var(--surface2); border-radius: 2px; overflow: hidden; }
   .progress-fill { height: 100%; background: var(--accent); transition: width 0.4s ease; border-radius: 2px; }
 
   main {
@@ -506,6 +509,8 @@
   .add-rapel-btn:hover { border-color: var(--accent2); color: var(--accent); }
 
   /* Botones acción */
+  .header-back { margin-left: auto; align-self: flex-start; white-space: nowrap; font-family: var(--mono); font-size: 0.65rem; letter-spacing: 0.08em; color: var(--text-muted); text-decoration: none; padding: 0.3rem 0; }
+  .header-back:hover { color: var(--accent); }
   .actions { display: flex; gap: 0.8rem; margin-top: 1.5rem; flex-wrap: wrap; }
 
   .btn-primary {
@@ -695,7 +700,7 @@
     .rapel-card-header { background: #f0f0f0; }
     .rapel-num { color: #333; }
     .rapel-card-body { display: block !important; }
-    .mic-btn, .actions, .status-bar, .rec-indicator, .add-rapel-btn, .tab-btn { display: none !important; }
+    .mic-btn, .actions, .header-back, .status-bar, .rec-indicator, .add-rapel-btn, .tab-btn { display: none !important; }
     input, textarea, .small-input { color: black; background: white; }
     label { color: #555; }
   }
@@ -717,8 +722,9 @@
   <div class="header-icon">🏔️</div>
   <div class="header-text">
     <h1>Ficha del Barranco</h1>
-    <p>Curso de Reequipamiento · Anexo I · Tema 6 · v202603191430</p>
+    <p>Curso de Reequipamiento · Anexo I · Tema 6 · v202612160815</p>
   </div>
+  <a class="header-back" href="index.html">← Índice</a>
 </header>
 
 <!-- TABS -->
@@ -729,6 +735,7 @@
 
 <div class="status-bar">
   <span id="statusText">CAMPOS COMPLETADOS</span>
+  <span id="saveStatus" title="Último guardado automático en este dispositivo"></span>
   <div style="display:flex;align-items:center;gap:0.7rem;">
     <span id="progressLabel">0 / 16</span>
     <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
@@ -979,6 +986,9 @@
   <div class="actions">
     <button class="btn-primary" onclick="generarPDF()">📄 Generar PDF</button>
     <button class="btn-secondary" onclick="limpiarFicha()">🗑️ Limpiar</button>
+    <button class="btn-secondary" onclick="exportarFicha()" title="Descargar la ficha como archivo para pasarla a otro dispositivo">⬇️ Exportar ficha</button>
+    <button class="btn-secondary" onclick="document.getElementById('import-input').click()" title="Cargar una ficha exportada">⬆️ Importar ficha</button>
+    <input type="file" id="import-input" accept=".json,application/json" style="display:none" onchange="importarFicha(event)">
   </div>
 
 </div><!-- /panel-general -->
@@ -1070,6 +1080,7 @@ function startRecording(fieldId) {
     field.value = finalTranscript + interim;
     updateRapelSummary();
     updateProgress();
+    programarGuardado();
   };
 
   recognition.onerror = (e) => {
@@ -1336,6 +1347,7 @@ function getGPS(punto) {
       btn.querySelector('.geo-icon').textContent = '✅';
       status.textContent = '';
       updateProgress();
+      programarGuardado();
       showToast(`📍 ${punto === 'inicio' ? 'Inicio' : 'Final'} capturado · ±${Math.round(acc)}m`);
     },
     (err) => {
@@ -1443,7 +1455,7 @@ function generarPDF() {
   stopRecording();
 
   if (!window.jspdf || !window.jspdf.jsPDF) {
-    showToast('⚠️ jsPDF no cargado, comprueba conexión');
+    showToast('⚠️ No se ha cargado jsPDF (falta vendor/jspdf.umd.min.js)');
     return;
   }
 
@@ -1881,7 +1893,7 @@ function generarPDF() {
     for (let p = 1; p <= np; p++) {
       doc.setPage(p);
       doc.setFont('helvetica', 'italic'); doc.setFontSize(7); doc.setTextColor(150, 150, 150);
-      txt('Pagina ' + p + ' de ' + np + '  |  Anexo I · Tema 6 · Curso de Reequipamiento de Barrancos · v202603191021', PW / 2, PH - 7, { align: 'center' });
+      txt('Pagina ' + p + ' de ' + np + '  |  Anexo I · Tema 6 · Curso de Reequipamiento de Barrancos · v202612160815', PW / 2, PH - 7, { align: 'center' });
       doc.setTextColor(0, 0, 0);
     }
 
@@ -1940,7 +1952,196 @@ function precargarDatos() {
   setEstado('Mixto');
 }
 
+// ─── GUARDADO AUTOMÁTICO (localStorage) ───────────────────────────────────────
+// Guarda campos de texto, estado, coordenadas y rápeles. Las fotos y adjuntos
+// no se guardan: superan el límite de localStorage.
+const STORAGE_KEY = 'ficha_barranco_v1';
+const CAMPOS_FICHA = ['nombre','localidad','municipio','graduacion',
+  'desc_barranco','desc_acceso','desc_descenso','desc_retorno',
+  'coord_ini_x','coord_ini_y','coord_fin_x','coord_fin_y',
+  't_acceso','t_descenso','t_retorno',
+  'escapes','rapel','cuerdas','vehiculos','observaciones','estado_anclajes'];
+const CAMPOS_RAPEL = ['sit','alt','tipo','obs','escape','pista','sendero',
+  'cobmovistar','cobvodafone','coborange','cobotra'];
+const OPERADORAS = ['movistar','vodafone','orange','otra'];
+let guardadoTimer = null;
+let guardadoFallido = false;
+
+function recogerFicha() {
+  const campos = {};
+  CAMPOS_FICHA.forEach(id => { campos[id] = document.getElementById(id)?.value ?? ''; });
+  const rapeles = [...document.querySelectorAll('.rapel-card')].map(card => {
+    const id = card.id.replace('card-', '');
+    const r = {};
+    CAMPOS_RAPEL.forEach(k => { r[k] = document.getElementById(id + '-' + k)?.value ?? ''; });
+    return r;
+  });
+  const wgs = {
+    inicio: document.getElementById('geo-wgs-inicio')?.textContent || '',
+    fin:    document.getElementById('geo-wgs-fin')?.textContent || ''
+  };
+  return { v: 1, guardado: Date.now(), campos, rapeles, wgs };
+}
+
+function marcarGuardado(ts) {
+  const el = document.getElementById('saveStatus');
+  if (!el) return;
+  const d = new Date(ts);
+  const p = n => String(n).padStart(2, '0');
+  el.textContent = '💾 ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+
+function guardarFicha() {
+  clearTimeout(guardadoTimer);
+  guardadoTimer = null;
+  try {
+    const estado = recogerFicha();
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(estado));
+    marcarGuardado(estado.guardado);
+    guardadoFallido = false;
+  } catch (e) {
+    const el = document.getElementById('saveStatus');
+    if (el) el.textContent = '⚠️ sin guardar';
+    if (!guardadoFallido) showToast('⚠️ No se puede guardar en este navegador');
+    guardadoFallido = true;
+  }
+}
+
+function programarGuardado() {
+  clearTimeout(guardadoTimer);
+  guardadoTimer = setTimeout(guardarFicha, 400);
+}
+
+// Rellena una tarjeta de rápel ya creada asignando valores por DOM (no por
+// innerHTML), para que comillas u otros caracteres del texto no rompan nada.
+function aplicarRapel(id, d) {
+  const card = document.getElementById('card-' + id);
+  if (!card) return;
+  ['sit','alt','obs','tipo'].forEach(k => {
+    const el = document.getElementById(id + '-' + k);
+    if (el) el.value = d[k] || '';
+  });
+  const tipos = (d.tipo || '').split(',').map(t => t.trim()).filter(Boolean);
+  card.querySelectorAll('.tipo-btn').forEach(b => b.classList.toggle('active', tipos.includes(b.textContent)));
+  ['escape','pista','sendero'].forEach(k => {
+    const hidden = document.getElementById(id + '-' + k);
+    if (!hidden) return;
+    const val = (d[k] === 'S' || d[k] === 'N') ? d[k] : '';
+    hidden.value = val;
+    const grupo = hidden.parentElement.querySelector('.sn-toggle');
+    if (grupo) {
+      grupo.querySelector('.sn-btn.s').classList.toggle('active', val === 'S');
+      grupo.querySelector('.sn-btn.n').classList.toggle('active', val === 'N');
+    }
+  });
+  OPERADORAS.forEach(op => {
+    const hidden = document.getElementById(id + '-cob' + op);
+    const val = /^[0-4]$/.test(String(d['cob' + op])) ? String(d['cob' + op]) : '-';
+    if (hidden) hidden.value = val;
+    setCobValue(id + '-cob-' + op, val);
+  });
+}
+
+function estadoValido(estado) {
+  return !!estado && typeof estado === 'object' && !!estado.campos &&
+         typeof estado.campos === 'object' && Array.isArray(estado.rapeles);
+}
+
+// Vuelca en pantalla un estado ya validado (guardado o importado).
+function aplicarEstado(estado) {
+
+  CAMPOS_FICHA.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = estado.campos[id] || '';
+  });
+  const clases = { 'Malo':'malo','Regular':'regular','Bueno':'bueno','Mixto':'mixto' };
+  const cls = clases[estado.campos.estado_anclajes];
+  document.querySelectorAll('.estado-btn').forEach(b => b.classList.remove('sel'));
+  if (cls) document.querySelectorAll('.estado-btn.' + cls).forEach(b => b.classList.add('sel'));
+  else document.getElementById('estado_anclajes').value = '';
+
+  document.getElementById('rapeles-container').innerHTML = '';
+  rapelCount = 0;
+  estado.rapeles.forEach(d => { addRapel(); aplicarRapel('r' + rapelCount, d || {}); });
+  updateRapelSummary();
+
+  ['inicio','fin'].forEach(p => {
+    const el = document.getElementById('geo-wgs-' + p);
+    if (el) el.textContent = estado.wgs?.[p] || '';
+  });
+
+  updateProgress();
+}
+
+// Devuelve true si había una ficha guardada y se ha recuperado.
+function restaurarFicha() {
+  let estado;
+  try { estado = JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch (e) { return false; }
+  if (!estadoValido(estado)) return false;
+  aplicarEstado(estado);
+  if (estado.guardado) marcarGuardado(estado.guardado);
+  return true;
+}
+
+// ─── EXPORTAR / IMPORTAR FICHA (archivo .json) ────────────────────────────────
+// Sirve para pasar una ficha a otro dispositivo o archivarla antes de empezar
+// otra. No incluye fotos ni adjuntos.
+function exportarFicha() {
+  stopRecording();
+  const estado = recogerFicha();
+  estado.tipo = 'ficha_barranco';
+  // Nombre de archivo solo ASCII: con acentos o ñ algunos navegadores lo descartan.
+  const nombre = (estado.campos.nombre || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'barranco';
+  const fecha = new Date(estado.guardado).toISOString().slice(0, 10);
+  const blob = new Blob([JSON.stringify(estado, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'ficha_' + nombre + '_' + fecha + '.json';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  showToast('⬇️ Ficha exportada');
+}
+
+function importarFicha(event) {
+  const input = event.target;
+  const file = input.files && input.files[0];
+  input.value = '';   // permite volver a elegir el mismo archivo
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onerror = () => showToast('⚠️ No se pudo leer el archivo');
+  reader.onload = () => {
+    let estado;
+    try { estado = JSON.parse(reader.result); } catch (e) { estado = null; }
+    if (!estadoValido(estado)) { showToast('⚠️ El archivo no es una ficha exportada'); return; }
+    const nombre = String(estado.campos.nombre || 'sin nombre');
+    if (!confirm('¿Sustituir la ficha actual por «' + nombre + '» (' + estado.rapeles.length + ' rápeles)?')) return;
+    stopRecording();
+    aplicarEstado(estado);
+    guardarFicha();
+    showToast('⬆️ Ficha importada');
+  };
+  reader.readAsText(file);
+}
+
+// Cualquier edición (teclado, botones, pegar…) programa un guardado; al
+// ocultar o cerrar la página se guarda de inmediato lo que estuviera pendiente.
+document.addEventListener('input', programarGuardado);
+document.addEventListener('change', programarGuardado);
+document.querySelector('main').addEventListener('click', e => {
+  if (e.target.closest('button')) programarGuardado();
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden' && guardadoTimer) guardarFicha();
+});
+window.addEventListener('pagehide', () => { if (guardadoTimer) guardarFicha(); });
+
 // ─── INIT ─────────────────────────────────────────────────────────────────────
+if (restaurarFicha()) {
+  showToast('💾 Ficha recuperada');
+} else {
 precargarDatos();
 
 // Rápeles del ejemplo
@@ -1984,6 +2185,7 @@ setTimeout(() => {
   });
   updateProgress();
 }, 100);
+}
 
 updateProgress();
 </script>
