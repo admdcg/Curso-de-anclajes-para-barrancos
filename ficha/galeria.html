@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Galería de fichas · Ficha del Barranco</title>
+<meta name="description" content="Fichas y croquis de barrancos publicados por sus autores. Consulta, descarga en PDF o crea la tuya.">
+<meta name="theme-color" content="#0f1a0c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<style>
+  :root { --bg:#0f1410; --surface:#1a2018; --border:#3a4f35; --accent:#7ec850; --accent2:#4a8c2a; --accent3:#c8e850;
+          --text:#d4e8cc; --text-dim:#7a9870; --text-muted:#5d7a57;
+          --mono:'Share Tech Mono',monospace; --sans:'Barlow Condensed',sans-serif; --body:'Barlow',sans-serif; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--text); font-family:var(--body); min-height:100vh; padding-bottom:3rem; }
+  header { background:linear-gradient(135deg,#1a2a15 0%,#0f1a0c 100%); border-bottom:2px solid var(--accent2); padding:1.2rem 1.5rem 1rem; display:flex; gap:1rem; align-items:center; flex-wrap:wrap; }
+  header h1 { font-family:var(--sans); font-weight:700; font-size:1.6rem; letter-spacing:0.08em; text-transform:uppercase; color:var(--accent); }
+  header p { font-family:var(--mono); font-size:0.62rem; letter-spacing:0.1em; color:var(--text-dim); text-transform:uppercase; margin-top:0.2rem; }
+  .crear { margin-left:auto; font-family:var(--sans); font-weight:700; letter-spacing:0.08em; text-transform:uppercase; text-decoration:none; background:var(--accent); color:#0f1410; padding:0.7rem 1rem; border-radius:7px; white-space:nowrap; }
+  main { max-width:1040px; margin:0 auto; padding:1.2rem 1rem; }
+  .buscador { display:flex; gap:0.5rem; margin-bottom:1rem; }
+  .buscador input { flex:1; min-width:0; padding:0.75rem 0.9rem; background:var(--surface); color:var(--text); border:1px solid var(--border); border-radius:7px; font-family:var(--body); font-size:1rem; }
+  .buscador input:focus { outline:none; border-color:var(--accent2); }
+  .btn { font-family:var(--sans); font-weight:600; letter-spacing:0.08em; text-transform:uppercase; padding:0.7rem 1rem; background:transparent; color:var(--text-dim); border:1px solid var(--border); border-radius:7px; cursor:pointer; font-size:0.9rem; }
+  .btn:hover { color:var(--text); border-color:var(--text-dim); }
+  #estado { font-family:var(--mono); font-size:0.65rem; letter-spacing:0.08em; color:var(--text-muted); text-transform:uppercase; margin-bottom:0.8rem; }
+  .rejilla { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:0.9rem; }
+  .tarjeta { display:flex; flex-direction:column; background:var(--surface); border:1px solid var(--border); border-radius:9px; overflow:hidden; text-decoration:none; color:var(--text); transition:border-color .15s, transform .15s; }
+  .tarjeta:hover { border-color:var(--accent2); transform:translateY(-2px); }
+  .mini { aspect-ratio: 5 / 4; background:#fff; display:flex; align-items:center; justify-content:center; overflow:hidden; font-size:2.4rem; }
+  .mini img { width:100%; height:100%; object-fit:cover; object-position:top; display:block; }
+  .mini.vacia { background:#141a13; color:var(--text-muted); }
+  .cuerpo { padding:0.75rem 0.85rem 0.9rem; display:flex; flex-direction:column; gap:0.25rem; }
+  .cuerpo h2 { font-family:var(--sans); font-weight:700; font-size:1.15rem; letter-spacing:0.04em; overflow-wrap:anywhere; }
+  .cuerpo .lugar { font-size:0.85rem; color:var(--text-dim); overflow-wrap:anywhere; }
+  .cuerpo .meta { font-family:var(--mono); font-size:0.6rem; letter-spacing:0.05em; color:var(--text-muted); overflow-wrap:anywhere; }
+  .centro { text-align:center; margin-top:1.2rem; }
+  .aviso { font-size:0.8rem; color:var(--text-muted); line-height:1.5; margin-top:2rem; border-top:1px solid var(--border); padding-top:1rem; }
+  .aviso a { color:var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Galería de fichas</h1>
+    <p>Barrancos documentados y publicados por sus autores</p>
+  </div>
+  <a class="crear" href="./">✏️ Crear mi ficha</a>
+</header>
+<main>
+  <form class="buscador" id="form">
+    <input type="search" id="q" placeholder="Buscar por barranco, municipio o localidad…" maxlength="80" aria-label="Buscar fichas">
+    <button class="btn" type="submit">Buscar</button>
+  </form>
+  <div id="estado">Cargando…</div>
+  <div class="rejilla" id="rejilla"></div>
+  <div class="centro"><button class="btn" id="mas" hidden>Cargar más</button></div>
+  <p class="aviso">Las fichas las publican los usuarios y nadie las revisa antes de aparecer aquí. Son orientativas: el estado de un barranco y de sus anclajes cambia, así que comprueba siempre la instalación sobre el terreno. Si ves algo incorrecto o peligroso, abre la ficha y pulsa «Denunciar». <a href="privacidad.html">Privacidad</a>.</p>
+</main>
+<script>
+'use strict';
+let pagina = 1, consulta = '', mostradas = 0;
+const rejilla = document.getElementById('rejilla'), estado = document.getElementById('estado'), mas = document.getElementById('mas');
+
+function tarjeta(f) {
+  const a = document.createElement('a');
+  a.className = 'tarjeta';
+  a.href = './?ver=' + encodeURIComponent(f.id);
+  const mini = document.createElement('div');
+  if (typeof f.miniatura === 'string' && f.miniatura.startsWith('data:image/jpeg;base64,')) {
+    mini.className = 'mini';
+    const img = document.createElement('img');
+    img.src = f.miniatura; img.alt = 'Croquis de ' + f.nombre; img.loading = 'lazy';
+    mini.appendChild(img);
+  } else { mini.className = 'mini vacia'; mini.textContent = '🏔️'; }
+  const c = document.createElement('div'); c.className = 'cuerpo';
+  const h = document.createElement('h2'); h.textContent = f.nombre;
+  const l = document.createElement('div'); l.className = 'lugar';
+  l.textContent = [f.municipio, f.localidad].filter(Boolean).join(' · ') || 'Sin ubicación';
+  const m = document.createElement('div'); m.className = 'meta';
+  const fecha = new Date(f.publicada);
+  m.textContent = [f.graduacion, f.n_rapeles + ' rápeles', 'por ' + f.autor,
+    isNaN(fecha) ? '' : fecha.toLocaleDateString('es-ES')].filter(Boolean).join(' · ');
+  c.appendChild(h); c.appendChild(l); c.appendChild(m);
+  a.appendChild(mini); a.appendChild(c);
+  return a;
+}
+
+async function cargar(reiniciar) {
+  if (reiniciar) { pagina = 1; mostradas = 0; rejilla.textContent = ''; }
+  estado.textContent = 'Cargando…'; mas.hidden = true;
+  let d;
+  try {
+    const r = await fetch('api/publicas?pagina=' + pagina + '&q=' + encodeURIComponent(consulta), { credentials: 'same-origin' });
+    if (!r.ok) throw new Error();
+    d = await r.json();
+    if (!Array.isArray(d.fichas)) throw new Error();
+  } catch (e) { estado.textContent = 'No se ha podido cargar la galería. Hace falta conexión.'; return; }
+  d.fichas.forEach(f => rejilla.appendChild(tarjeta(f)));
+  mostradas += d.fichas.length;
+  estado.textContent = d.total === 0
+    ? (consulta ? 'Ninguna ficha coincide con la búsqueda.' : 'Todavía no hay fichas publicadas. ¡Publica la primera!')
+    : d.total + (d.total === 1 ? ' ficha publicada' : ' fichas publicadas') + (consulta ? ' para «' + consulta + '»' : '');
+  mas.hidden = mostradas >= d.total;
+}
+document.getElementById('form').addEventListener('submit', e => { e.preventDefault(); consulta = document.getElementById('q').value.trim(); cargar(true); });
+mas.addEventListener('click', () => { pagina++; cargar(false); });
+cargar(true);
+</script>
+<script src="pwa.js" defer></script>
+</body>
+</html>
