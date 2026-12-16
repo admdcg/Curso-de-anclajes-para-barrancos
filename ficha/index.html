@@ -513,6 +513,24 @@
 
   .add-rapel-btn:hover { border-color: var(--accent2); color: var(--accent); }
 
+  /* Fotos */
+  .foto-item { position: relative; }
+  .foto-del { position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); color: var(--danger); font-size: 0.95rem; line-height: 1; cursor: pointer; }
+
+  /* Editor de croquis */
+  .cq-barras { position: sticky; top: 0; z-index: 5; background: var(--surface); padding: 0.45rem 0 0.1rem; margin: 0 -0.2rem; }
+  .cq-bar { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 0.4rem; align-items: center; margin-bottom: 0.45rem; padding: 3px 0.2rem; scrollbar-width: none; }
+  .cq-bar::-webkit-scrollbar { display: none; }
+  .cq-bar > * { flex: 0 0 auto; }
+  .cq-btn { font-family: var(--sans); font-weight: 600; font-size: 0.8rem; letter-spacing: 0.06em; text-transform: uppercase; padding: 0.5rem 0.7rem; min-height: 40px; background: var(--bg); color: var(--text-dim); border: 1px solid var(--border); border-radius: 6px; cursor: pointer; white-space: nowrap; }
+  .cq-btn.active { background: var(--accent); color: #0f1410; border-color: var(--accent); }
+  .cq-btn:disabled { opacity: 0.35; cursor: default; }
+  .cq-color { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--border); cursor: pointer; padding: 0; }
+  .cq-color.active { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .cq-wrap { position: relative; max-width: 640px; margin: 0.4rem auto 0; }
+  #cq-canvas { display: block; width: 100%; aspect-ratio: 1000 / 1400; background: #fff; border: 1px solid var(--border); border-radius: 6px; touch-action: none; }
+  #cq-vacio { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 2rem; pointer-events: none; color: #8a958a; font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.08em; line-height: 1.7; }
+
   /* Botones acción */
   .actions { display: flex; gap: 0.8rem; margin-top: 1.5rem; flex-wrap: wrap; }
 
@@ -703,7 +721,7 @@
     .rapel-card-header { background: #f0f0f0; }
     .rapel-num { color: #333; }
     .rapel-card-body { display: block !important; }
-    .mic-btn, .actions, .status-bar, .rec-indicator, .add-rapel-btn, .tab-btn { display: none !important; }
+    .mic-btn, .actions, .cq-barras, .foto-del, #cq-vacio, .status-bar, .rec-indicator, .add-rapel-btn, .tab-btn { display: none !important; }
     input, textarea, .small-input { color: black; background: white; }
     label { color: #555; }
   }
@@ -725,7 +743,7 @@
   <div class="header-icon">🏔️</div>
   <div class="header-text">
     <h1>Ficha del Barranco</h1>
-    <p>Curso de Reequipamiento · Anexo I · Tema 6 · v202612161000</p>
+    <p>Curso de Reequipamiento · Anexo I · Tema 6 · v202612161200</p>
   </div>
 </header>
 
@@ -733,6 +751,7 @@
 <div class="tabs">
   <button class="tab-btn active" onclick="switchTab('general')" id="tab-general">📋 General</button>
   <button class="tab-btn" onclick="switchTab('rapeles')" id="tab-rapeles">🧗 Rápeles</button>
+  <button class="tab-btn" onclick="switchTab('croquis')" id="tab-croquis">✏️ Croquis</button>
 </div>
 
 <div class="status-bar">
@@ -972,12 +991,12 @@
   </div>
 
   <div class="section">
-    <div class="section-header"><span class="sec-icon">📸</span><h2>Croquis y Fotos</h2></div>
+    <div class="section-header"><span class="sec-icon">📸</span><h2>Fotos</h2></div>
     <div class="section-body">
       <div class="foto-zone" onclick="document.getElementById('foto-input').click()">
-        <div class="icon">🗺️</div>
-        <p>Toca para adjuntar croquis o fotos</p>
-        <p style="margin-top:4px;font-size:0.55rem;">.jpg · .png · .pdf · .kml</p>
+        <div class="icon">📷</div>
+        <p>Toca para añadir fotos</p>
+        <p style="margin-top:4px;font-size:0.55rem;">Se guardan con la ficha y salen en el PDF · el croquis se dibuja en la pestaña ✏️ Croquis</p>
       </div>
       <input type="file" id="foto-input" multiple accept="image/*,.pdf,.kml,.kmz" onchange="handleFotos(event)">
       <div class="fotos-preview" id="fotosPreview"></div>
@@ -988,6 +1007,7 @@
   <div class="actions">
     <button class="btn-primary" onclick="generarPDF()">📄 Generar PDF</button>
     <button class="btn-secondary" onclick="limpiarFicha()">🗑️ Limpiar</button>
+    <button class="btn-secondary" onclick="cargarEjemplo()" title="Rellenar la ficha con un barranco de ejemplo">📋 Cargar ejemplo</button>
     <button class="btn-secondary" onclick="exportarFicha()" title="Descargar la ficha como archivo para pasarla a otro dispositivo">⬇️ Exportar ficha</button>
     <button class="btn-secondary" onclick="document.getElementById('import-input').click()" title="Cargar una ficha exportada">⬆️ Importar ficha</button>
     <input type="file" id="import-input" accept=".json,application/json" style="display:none" onchange="importarFicha(event)">
@@ -1017,6 +1037,55 @@
 
 </div><!-- /panel-rapeles -->
 
+
+<!-- ══════════════════ PESTAÑA CROQUIS ══════════════════ -->
+<div class="tab-panel" id="panel-croquis">
+
+  <div class="section" style="margin-top:1rem;">
+    <div class="section-header"><span class="sec-icon">✏️</span><h2>Croquis del Barranco</h2></div>
+    <div class="section-body">
+      <p style="font-family:var(--mono);font-size:0.62rem;color:var(--text-muted);letter-spacing:0.08em;margin-bottom:0.8rem;line-height:1.6;">
+        Dibuja con el dedo o el ratón. «Perfil desde rápeles» crea la base con las alturas que hayas puesto. Con ✋ Mover el dedo desplaza la página en vez de dibujar.
+      </p>
+      <div class="cq-barras">
+      <div class="cq-bar" id="cq-tools">
+        <button type="button" class="cq-btn" data-tool="mover" onclick="cqElegirTool('mover')">✋ Mover</button>
+        <button type="button" class="cq-btn" data-tool="lapiz" onclick="cqElegirTool('lapiz')">✏️ Lápiz</button>
+        <button type="button" class="cq-btn" data-tool="linea" onclick="cqElegirTool('linea')">／ Línea</button>
+        <button type="button" class="cq-btn" data-tool="flecha" onclick="cqElegirTool('flecha')">➜ Flecha</button>
+        <button type="button" class="cq-btn" data-tool="texto" onclick="cqElegirTool('texto')">T Texto</button>
+        <button type="button" class="cq-btn" data-tool="anclaje" onclick="cqElegirTool('anclaje')">⊗ Anclaje</button>
+        <button type="button" class="cq-btn" data-tool="poza" onclick="cqElegirTool('poza')">💧 Poza</button>
+        <button type="button" class="cq-btn" data-tool="borrador" onclick="cqElegirTool('borrador')">🧽 Borrar</button>
+      </div>
+      <div class="cq-bar" id="cq-colores">
+        <button type="button" class="cq-color" data-color="#111111" style="background:#111111" title="Negro" aria-label="Negro" onclick="cqElegirColor('#111111')"></button>
+        <button type="button" class="cq-color" data-color="#1d6fd6" style="background:#1d6fd6" title="Azul (agua)" aria-label="Azul (agua)" onclick="cqElegirColor('#1d6fd6')"></button>
+        <button type="button" class="cq-color" data-color="#d02a2a" style="background:#d02a2a" title="Rojo (cuerda)" aria-label="Rojo (cuerda)" onclick="cqElegirColor('#d02a2a')"></button>
+        <button type="button" class="cq-color" data-color="#2e8b2e" style="background:#2e8b2e" title="Verde" aria-label="Verde" onclick="cqElegirColor('#2e8b2e')"></button>
+        <button type="button" class="cq-color" data-color="#8a5a2b" style="background:#8a5a2b" title="Marrón (roca)" aria-label="Marrón (roca)" onclick="cqElegirColor('#8a5a2b')"></button>
+        <button type="button" class="cq-btn" id="cq-grosor" onclick="cqAlternarGrosor()">━ Fino</button>
+      </div>
+      <div class="cq-bar">
+        <button type="button" class="cq-btn" id="cq-undo" onclick="cqUndo()">↶ Deshacer</button>
+        <button type="button" class="cq-btn" id="cq-redo" onclick="cqRedo()">↷ Rehacer</button>
+        <button type="button" class="cq-btn" onclick="cqGenerarPerfil()">📐 Perfil desde rápeles</button>
+        <button type="button" class="cq-btn" onclick="cqLimpiar()">🗑️ Borrar croquis</button>
+      </div>
+      </div>
+      <div class="cq-wrap">
+        <canvas id="cq-canvas" aria-label="Lienzo del croquis"></canvas>
+        <div id="cq-vacio">Croquis vacío.<br>Empieza a dibujar o pulsa «Perfil desde rápeles».</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="btn-primary" onclick="generarPDF()">📄 Generar PDF</button>
+  </div>
+
+</div><!-- /panel-croquis -->
+
 </main>
 
 <div class="toast" id="toast"></div>
@@ -1028,6 +1097,7 @@ function switchTab(name) {
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
   document.getElementById('panel-' + name).classList.add('active');
   document.getElementById('tab-' + name).classList.add('active');
+  if (name === 'croquis') cqRedibujar();   // el lienzo no tiene tamaño mientras está oculto
 }
 
 // ─── ESTADO DE GRABACIÓN ──────────────────────────────────────────────────────
@@ -1427,29 +1497,6 @@ function updateProgress() {
   const pct = Math.round((filled / total) * 100);
   document.getElementById('progressFill').style.width = pct + '%';
   document.getElementById('progressLabel').textContent = filled + ' / ' + total;
-}
-
-function handleFotos(event) {
-  const files = Array.from(event.target.files);
-  const preview = document.getElementById('fotosPreview');
-  const nombres = document.getElementById('archivosNombres');
-  files.forEach(file => {
-    if (file.type.startsWith('image/')) {
-      const reader = new FileReader();
-      reader.onload = e => {
-        const img = document.createElement('img');
-        img.src = e.target.result;
-        img.className = 'foto-thumb';
-        img.title = file.name;
-        preview.appendChild(img);
-      };
-      reader.readAsDataURL(file);
-    }
-    const span = document.createElement('div');
-    span.textContent = '📎 ' + file.name;
-    nombres.appendChild(span);
-  });
-  showToast('📎 ' + files.length + ' archivo(s) adjunto(s)');
 }
 
 // ─── GENERAR PDF (fiel al Anexo I) ───────────────────────────────────────────
@@ -1890,12 +1937,38 @@ function generarPDF() {
       });
     }
 
+    // ══ CROQUIS ══
+    if (cqItems.length) {
+      doc.addPage();
+      cabeceraHoja('CROQUIS DEL BARRANCO');
+      const cw = PW - ML - MR, ch = cw * CQ_H / CQ_W;      // 180 × 252 mm
+      doc.addImage(cqExportarImagen(), 'JPEG', ML, 20, cw, ch);
+      doc.setDrawColor(150, 150, 150); doc.rect(ML, 20, cw, ch); doc.setDrawColor(0, 0, 0);
+    }
+
+    // ══ FOTOS (2 por página) ══
+    fotos.forEach((f, i) => {
+      if (i % 2 === 0) { doc.addPage(); cabeceraHoja('FOTOS'); }
+      const boxW = PW - ML - MR, boxH = 118, top = 20 + (i % 2) * (boxH + 12);
+      const k = Math.min(boxW / f.w, boxH / f.h);
+      const w = f.w * k, h = f.h * k;
+      try {
+        doc.addImage(f.data, f.data.startsWith('data:image/png') ? 'PNG' : 'JPEG', ML + (boxW - w) / 2, top, w, h);
+      } catch (e) {
+        doc.setFont('helvetica', 'italic'); doc.setFontSize(9);
+        txt('(no se pudo incluir esta imagen)', PW / 2, top + boxH / 2, { align: 'center' });
+      }
+      doc.setFont('helvetica', 'italic'); doc.setFontSize(8); doc.setTextColor(90, 90, 90);
+      txt('Foto ' + (i + 1) + ' · ' + f.name.replace(/[^\x20-\xFF]/g, '?'), PW / 2, top + boxH + 5, { align: 'center' });
+      doc.setTextColor(0, 0, 0);
+    });
+
     // Pie de página
     const np = doc.getNumberOfPages();
     for (let p = 1; p <= np; p++) {
       doc.setPage(p);
       doc.setFont('helvetica', 'italic'); doc.setFontSize(7); doc.setTextColor(150, 150, 150);
-      txt('Pagina ' + p + ' de ' + np + '  |  Anexo I · Tema 6 · Curso de Reequipamiento de Barrancos · v202612161000', PW / 2, PH - 7, { align: 'center' });
+      txt('Pagina ' + p + ' de ' + np + '  |  Anexo I · Tema 6 · Curso de Reequipamiento de Barrancos · v202612161200', PW / 2, PH - 7, { align: 'center' });
       doc.setTextColor(0, 0, 0);
     }
 
@@ -1913,7 +1986,7 @@ function generarPDF() {
 }
 
 function limpiarFicha() {
-  if (!confirm('¿Borrar todos los datos de la ficha?')) return;
+  if (!confirm('¿Borrar los datos generales, el croquis y las fotos? (Los rápeles se borran aparte)')) return;
   const ids = ['nombre','localidad','municipio','graduacion',
                'desc_barranco','desc_acceso','desc_descenso','desc_retorno',
                'coord_ini_x','coord_ini_y','coord_fin_x','coord_fin_y',
@@ -1921,8 +1994,9 @@ function limpiarFicha() {
                'escapes','rapel','cuerdas','vehiculos','observaciones','estado_anclajes'];
   ids.forEach(id => { const el = document.getElementById(id); if(el) el.value = ''; });
   document.querySelectorAll('.estado-btn').forEach(b => b.classList.remove('sel'));
-  document.getElementById('fotosPreview').innerHTML = '';
   document.getElementById('archivosNombres').innerHTML = '';
+  cqItems = []; cqDeshacer = []; cqRehacer = []; cqActualizarBotones(); cqRedibujar();
+  fotos = []; fotosPintar(); fotosPersistir();
   updateProgress();
   showToast('🗑️ Ficha limpiada');
 }
@@ -1936,9 +2010,10 @@ function showToast(msg) {
   toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
 }
 
-// ─── DATOS PRECARGADOS ────────────────────────────────────────────────────────
-function precargarDatos() {
-  const datos = {
+// ─── FICHA DE EJEMPLO ─────────────────────────────────────────────────────────
+function fichaDeEjemplo() {
+  return {
+    campos: {
     nombre:        'Barranco del Infierno',
     localidad:     'Santa Cruz de Tenerife',
     municipio:     'Adeje',
@@ -1948,17 +2023,47 @@ function precargarDatos() {
     desc_descenso: '10 rápeles distribuidos en dos sectores. R1-R7 en primer sector. Enlace por túnel bajo autopista TF-1. R8-R10 en segundo sector. Destacan arco de piedra, cueva, pozas y tramos de vegetación. Salida por la playa.',
     desc_retorno:  'Ir al segundo coche que está al final del pueblo de Adeje.',
     vehiculos:     'Shuttle — 2 coches',
+      estado_anclajes: 'Mixto'
+    },
+    rapeles: [
+  { sit: 'Instalación por la izquierda', alt: '10', tipo: 'Tensor', obs: '', escape: 'N', pista: '', sendero: '', cobmovistar: '3' },
+  { sit: 'Instalación por la derecha. Transición previa: arco de piedra.', alt: '10', tipo: 'Tensor', obs: '', escape: 'N', pista: '', sendero: '', cobmovistar: '2' },
+  { sit: 'Instalación por el centro. Junto a una cueva.', alt: '20', tipo: 'Tensor', obs: 'Junto a cueva. Transición previa: tramo con vegetación y dos pozas.', escape: 'N', pista: '', sendero: '', cobmovistar: '1' },
+  { sit: 'Instalación por la derecha', alt: '6', tipo: 'Tensor', obs: '', escape: 'N', pista: '', sendero: '', cobmovistar: '2' },
+  { sit: 'Instalación por la derecha', alt: '10', tipo: 'Tensor', obs: 'Transición previa: destrepes.', escape: 'N', pista: '', sendero: '', cobmovistar: '3' },
+  { sit: 'Instalación por la izquierda', alt: '8', tipo: 'Tensor', obs: 'Transición previa: tramo con vegetación.', escape: 'N', pista: '', sendero: '', cobmovistar: '4' },
+  { sit: 'Instalación por la derecha. Cae directamente a una poza.', alt: '15', tipo: 'Tensor', obs: 'Enlace posterior: túnel bajo autopista TF-1 hacia segundo sector.', escape: 'S', pista: '', sendero: '', cobmovistar: '2' },
+  { sit: 'Instalación por el centro. 2º Sector. Transición inicial: charcas, cueva y arco de piedra.', alt: '15', tipo: 'Tensor', obs: '', escape: 'N', pista: '', sendero: '', cobmovistar: '1' },
+  { sit: 'Instalación por el centro', alt: '8', tipo: 'Tensor', obs: 'Transición previa: tramo largo entre huertas. Escape junto a casita rural.', escape: 'S', pista: '', sendero: '', cobmovistar: '3' },
+  { sit: 'Instalación por la izquierda', alt: '15', tipo: 'Tensor', obs: 'Salida posterior: progresión larga hasta la playa.', escape: 'N', pista: '', sendero: '', cobmovistar: '4' },
+    ],
+    croquis: []
   };
-  Object.entries(datos).forEach(([id, val]) => {
-    const el = document.getElementById(id);
-    if (el) el.value = val;
+}
+
+function hayDatos() {
+  if (cqItems.length || fotos.length) return true;
+  if (CAMPOS_FICHA.some(id => (document.getElementById(id)?.value || '').trim())) return true;
+  return [...document.querySelectorAll('.rapel-card')].some(card => {
+    const id = card.id.replace('card-', '');
+    return ['sit', 'alt', 'obs', 'tipo'].some(k => (document.getElementById(id + '-' + k)?.value || '').trim());
   });
-  setEstado('Mixto');
+}
+
+function cargarEjemplo() {
+  if (hayDatos() && !confirm('¿Sustituir la ficha actual por el barranco de ejemplo?')) return;
+  stopRecording();
+  aplicarEstado(fichaDeEjemplo());
+  cqGenerarPerfil(true);
+  cqDeshacer = []; cqRehacer = []; cqActualizarBotones();
+  fotos = []; fotosPintar(); fotosPersistir();
+  guardarFicha();
+  showToast('📋 Ejemplo cargado');
 }
 
 // ─── GUARDADO AUTOMÁTICO (localStorage) ───────────────────────────────────────
-// Guarda campos de texto, estado, coordenadas y rápeles. Las fotos y adjuntos
-// no se guardan: superan el límite de localStorage.
+// Guarda campos de texto, estado, coordenadas, rápeles y croquis. Las fotos van
+// aparte, en IndexedDB (ver más abajo).
 const STORAGE_KEY = 'ficha_barranco_v1';
 const CAMPOS_FICHA = ['nombre','localidad','municipio','graduacion',
   'desc_barranco','desc_acceso','desc_descenso','desc_retorno',
@@ -1984,7 +2089,7 @@ function recogerFicha() {
     inicio: document.getElementById('geo-wgs-inicio')?.textContent || '',
     fin:    document.getElementById('geo-wgs-fin')?.textContent || ''
   };
-  return { v: 1, guardado: Date.now(), campos, rapeles, wgs };
+  return { v: 1, guardado: Date.now(), campos, rapeles, wgs, croquis: cqItems };
 }
 
 function marcarGuardado(ts) {
@@ -2074,6 +2179,10 @@ function aplicarEstado(estado) {
     if (el) el.textContent = estado.wgs?.[p] || '';
   });
 
+  cqItems = cqSanear(estado.croquis);
+  cqDeshacer = []; cqRehacer = []; cqEnCurso = null;
+  cqActualizarBotones(); cqRedibujar();
+
   updateProgress();
 }
 
@@ -2089,11 +2198,12 @@ function restaurarFicha() {
 
 // ─── EXPORTAR / IMPORTAR FICHA (archivo .json) ────────────────────────────────
 // Sirve para pasar una ficha a otro dispositivo o archivarla antes de empezar
-// otra. No incluye fotos ni adjuntos.
+// otra. Incluye el croquis y las fotos.
 function exportarFicha() {
   stopRecording();
   const estado = recogerFicha();
   estado.tipo = 'ficha_barranco';
+  estado.fotos = fotos.map(f => ({ name: f.name, data: f.data, w: f.w, h: f.h }));
   // Nombre de archivo solo ASCII: con acentos o ñ algunos navegadores lo descartan.
   const nombre = (estado.campos.nombre || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'barranco';
@@ -2124,6 +2234,7 @@ function importarFicha(event) {
     if (!confirm('¿Sustituir la ficha actual por «' + nombre + '» (' + estado.rapeles.length + ' rápeles)?')) return;
     stopRecording();
     aplicarEstado(estado);
+    fotos = fotosSanear(estado.fotos); fotosPintar(); fotosPersistir();
     guardarFicha();
     showToast('⬆️ Ficha importada');
   };
@@ -2142,56 +2253,426 @@ document.addEventListener('visibilitychange', () => {
 });
 window.addEventListener('pagehide', () => { if (guardadoTimer) guardarFicha(); });
 
+// ─── EDITOR DE CROQUIS ────────────────────────────────────────────────────────
+// El croquis es una lista de trazos y símbolos en un lienzo lógico de 1000×1400
+// (vertical, proporción de una hoja). Se guarda con la ficha, se exporta con
+// ella y se pinta igual en pantalla y en el PDF.
+//   {t:'p', c, w, pts:[x,y,x,y…]}  trazo a mano alzada o línea recta
+//   {t:'f', c, w, pts:[x1,y1,x2,y2]} flecha
+//   {t:'x', c, s, x, y, txt}        texto
+//   {t:'a', x, y}                   anclaje
+//   {t:'z', x, y}                   poza
+const CQ_W = 1000, CQ_H = 1400;
+const CQ_COLORES = ['#111111', '#1d6fd6', '#d02a2a', '#2e8b2e', '#8a5a2b'];
+let cqItems = [];
+let cqDeshacer = [], cqRehacer = [];
+let cqTool = 'lapiz', cqColor = CQ_COLORES[0], cqGrosor = 4;
+let cqEnCurso = null;      // elemento que se está dibujando
+let cqBorrando = false;
+
+function cqNum(v, min, max) { v = Math.round(Number(v)); return Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : null; }
+
+// Acepta solo elementos bien formados (los croquis pueden venir de un archivo importado).
+function cqSanear(lista) {
+  if (!Array.isArray(lista)) return [];
+  const color = c => (typeof c === 'string' && /^#[0-9a-fA-F]{6}$/.test(c)) ? c : '#111111';
+  const out = [];
+  lista.slice(0, 5000).forEach(it => {
+    if (!it || typeof it !== 'object') return;
+    if (it.t === 'p' || it.t === 'f') {
+      if (!Array.isArray(it.pts) || it.pts.length < 4 || it.pts.length % 2) return;
+      const pts = it.pts.slice(0, 20000).map(v => cqNum(v, -200, 1600));
+      if (pts.includes(null)) return;
+      out.push({ t: it.t, c: color(it.c), w: cqNum(it.w, 1, 30) || 4, pts: it.t === 'f' ? pts.slice(0, 4) : pts });
+    } else if (it.t === 'x') {
+      const x = cqNum(it.x, -200, 1600), y = cqNum(it.y, -200, 1600);
+      if (x === null || y === null || typeof it.txt !== 'string' || !it.txt.trim()) return;
+      out.push({ t: 'x', c: color(it.c), s: cqNum(it.s, 10, 120) || 30, x, y, txt: it.txt.slice(0, 200) });
+    } else if (it.t === 'a' || it.t === 'z') {
+      const x = cqNum(it.x, -200, 1600), y = cqNum(it.y, -200, 1600);
+      if (x === null || y === null) return;
+      out.push({ t: it.t, x, y });
+    }
+  });
+  return out;
+}
+
+function cqPintarElemento(ctx, it) {
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.setLineDash([]);
+  if (it.t === 'p' || it.t === 'f') {
+    const p = it.pts;
+    ctx.strokeStyle = it.c; ctx.fillStyle = it.c; ctx.lineWidth = it.w;
+    ctx.beginPath(); ctx.moveTo(p[0], p[1]);
+    for (let i = 2; i < p.length; i += 2) ctx.lineTo(p[i], p[i + 1]);
+    ctx.stroke();
+    if (it.t === 'f') {
+      const ang = Math.atan2(p[3] - p[1], p[2] - p[0]), L = 14 + it.w * 3;
+      ctx.beginPath(); ctx.moveTo(p[2], p[3]);
+      ctx.lineTo(p[2] - L * Math.cos(ang - 0.45), p[3] - L * Math.sin(ang - 0.45));
+      ctx.lineTo(p[2] - L * Math.cos(ang + 0.45), p[3] - L * Math.sin(ang + 0.45));
+      ctx.closePath(); ctx.fill();
+    }
+  } else if (it.t === 'x') {
+    ctx.fillStyle = it.c; ctx.font = '600 ' + it.s + 'px Arial, Helvetica, sans-serif';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillText(it.txt, it.x, it.y);
+  } else if (it.t === 'a') {
+    ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#111111'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(it.x, it.y, 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(it.x - 8, it.y - 8); ctx.lineTo(it.x + 8, it.y + 8);
+    ctx.moveTo(it.x + 8, it.y - 8); ctx.lineTo(it.x - 8, it.y + 8); ctx.stroke();
+  } else if (it.t === 'z') {
+    ctx.fillStyle = 'rgba(29,111,214,0.30)'; ctx.strokeStyle = '#1d6fd6'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.ellipse(it.x, it.y, 60, 22, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.lineWidth = 2; ctx.beginPath();
+    for (const dy of [-5, 7]) {
+      ctx.moveTo(it.x - 30, it.y + dy);
+      ctx.quadraticCurveTo(it.x - 20, it.y + dy - 7, it.x - 10, it.y + dy);
+      ctx.quadraticCurveTo(it.x, it.y + dy + 7, it.x + 10, it.y + dy);
+      ctx.quadraticCurveTo(it.x + 20, it.y + dy - 7, it.x + 30, it.y + dy);
+    }
+    ctx.stroke();
+  }
+}
+
+// Pinta el croquis completo en un contexto cuyo tamaño es CQ_W·k × CQ_H·k píxeles.
+function cqPintar(ctx, k, conCuadricula) {
+  ctx.setTransform(k, 0, 0, k, 0, 0);
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, CQ_W, CQ_H);
+  if (conCuadricula) {
+    ctx.strokeStyle = '#e9eef0'; ctx.lineWidth = 1; ctx.beginPath();
+    for (let x = 50; x < CQ_W; x += 50) { ctx.moveTo(x, 0); ctx.lineTo(x, CQ_H); }
+    for (let y = 50; y < CQ_H; y += 50) { ctx.moveTo(0, y); ctx.lineTo(CQ_W, y); }
+    ctx.stroke();
+  }
+  cqItems.forEach(it => cqPintarElemento(ctx, it));
+  if (cqEnCurso) cqPintarElemento(ctx, cqEnCurso);
+}
+
+function cqRedibujar() {
+  const canvas = document.getElementById('cq-canvas');
+  if (!canvas) return;
+  const ancho = canvas.clientWidth;
+  if (!ancho) return;                       // pestaña oculta
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.round(ancho * dpr), h = Math.round(ancho * CQ_H / CQ_W * dpr);
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  cqPintar(canvas.getContext('2d'), w / CQ_W, true);
+  const vacio = document.getElementById('cq-vacio');
+  if (vacio) vacio.style.display = (cqItems.length || cqEnCurso) ? 'none' : 'flex';
+}
+
+// Imagen del croquis para el PDF (JPEG: un PNG de este tamaño dispara el peso del PDF).
+function cqExportarImagen() {
+  const c = document.createElement('canvas');
+  c.width = CQ_W * 1.5; c.height = CQ_H * 1.5;
+  const enCurso = cqEnCurso; cqEnCurso = null;
+  cqPintar(c.getContext('2d'), 1.5, false);
+  cqEnCurso = enCurso;
+  return c.toDataURL('image/jpeg', 0.92);
+}
+
+function cqAnotarCambio() {
+  cqDeshacer.push(JSON.stringify(cqItems));
+  if (cqDeshacer.length > 60) cqDeshacer.shift();
+  cqRehacer = [];
+}
+function cqTrasCambio() { cqActualizarBotones(); cqRedibujar(); programarGuardado(); }
+function cqUndo() {
+  if (!cqDeshacer.length) return;
+  cqRehacer.push(JSON.stringify(cqItems));
+  cqItems = JSON.parse(cqDeshacer.pop());
+  cqTrasCambio();
+}
+function cqRedo() {
+  if (!cqRehacer.length) return;
+  cqDeshacer.push(JSON.stringify(cqItems));
+  cqItems = JSON.parse(cqRehacer.pop());
+  cqTrasCambio();
+}
+function cqLimpiar() {
+  if (!cqItems.length) return;
+  if (!confirm('¿Borrar todo el croquis?')) return;
+  cqAnotarCambio(); cqItems = []; cqTrasCambio();
+  showToast('🗑️ Croquis borrado');
+}
+function cqActualizarBotones() {
+  const u = document.getElementById('cq-undo'), r = document.getElementById('cq-redo');
+  if (u) u.disabled = !cqDeshacer.length;
+  if (r) r.disabled = !cqRehacer.length;
+}
+
+function cqElegirTool(tool) {
+  cqTool = tool;
+  document.querySelectorAll('#cq-tools .cq-btn').forEach(b => b.classList.toggle('active', b.dataset.tool === tool));
+  const canvas = document.getElementById('cq-canvas');
+  // Con «Mover» el dedo desplaza la página en vez de dibujar.
+  canvas.style.touchAction = tool === 'mover' ? 'auto' : 'none';
+  canvas.style.cursor = tool === 'mover' ? 'grab' : (tool === 'borrador' ? 'cell' : 'crosshair');
+}
+function cqElegirColor(color) {
+  cqColor = color;
+  document.querySelectorAll('#cq-colores .cq-color').forEach(b => b.classList.toggle('active', b.dataset.color === color));
+}
+function cqAlternarGrosor() {
+  cqGrosor = cqGrosor === 4 ? 9 : 4;
+  document.getElementById('cq-grosor').textContent = cqGrosor === 4 ? '━ Fino' : '▬ Grueso';
+}
+
+function cqPunto(e) {
+  const r = document.getElementById('cq-canvas').getBoundingClientRect();
+  return [Math.round((e.clientX - r.left) * CQ_W / r.width), Math.round((e.clientY - r.top) * CQ_H / r.height)];
+}
+
+function cqDistSegmento(px, py, x1, y1, x2, y2) {
+  const dx = x2 - x1, dy = y2 - y1, l2 = dx * dx + dy * dy;
+  let t = l2 ? ((px - x1) * dx + (py - y1) * dy) / l2 : 0;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+}
+function cqToca(it, x, y) {
+  const tol = 16;
+  if (it.t === 'p' || it.t === 'f') {
+    const p = it.pts;
+    for (let i = 0; i + 3 < p.length; i += 2) {
+      if (cqDistSegmento(x, y, p[i], p[i + 1], p[i + 2], p[i + 3]) <= tol + it.w / 2) return true;
+    }
+    return false;
+  }
+  if (it.t === 'x') {
+    const ancho = it.txt.length * it.s * 0.58;
+    return x >= it.x - tol && x <= it.x + ancho + tol && y >= it.y - it.s - tol && y <= it.y + tol;
+  }
+  if (it.t === 'a') return Math.hypot(x - it.x, y - it.y) <= 14 + tol;
+  if (it.t === 'z') return Math.abs(x - it.x) <= 60 + tol && Math.abs(y - it.y) <= 22 + tol;
+  return false;
+}
+function cqBorrarEn(x, y) {
+  for (let i = cqItems.length - 1; i >= 0; i--) {
+    if (cqToca(cqItems[i], x, y)) {
+      if (!cqBorrando) { cqAnotarCambio(); cqBorrando = true; }
+      cqItems.splice(i, 1);
+      cqRedibujar();
+      return;
+    }
+  }
+}
+
+function cqIniciarEditor() {
+  const canvas = document.getElementById('cq-canvas');
+  let activo = false;
+
+  canvas.addEventListener('pointerdown', e => {
+    if (cqTool === 'mover' || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    e.preventDefault();
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    activo = true; cqBorrando = false;
+    const [x, y] = cqPunto(e);
+    if (cqTool === 'lapiz') cqEnCurso = { t: 'p', c: cqColor, w: cqGrosor, pts: [x, y] };
+    else if (cqTool === 'linea') cqEnCurso = { t: 'p', c: cqColor, w: cqGrosor, pts: [x, y, x, y] };
+    else if (cqTool === 'flecha') cqEnCurso = { t: 'f', c: cqColor, w: cqGrosor, pts: [x, y, x, y] };
+    else if (cqTool === 'borrador') cqBorrarEn(x, y);
+    cqRedibujar();
+  });
+
+  canvas.addEventListener('pointermove', e => {
+    if (!activo) return;
+    e.preventDefault();
+    const [x, y] = cqPunto(e);
+    if (cqTool === 'borrador') { cqBorrarEn(x, y); return; }
+    if (!cqEnCurso) return;
+    const p = cqEnCurso.pts;
+    if (cqTool === 'lapiz') {
+      if (Math.hypot(x - p[p.length - 2], y - p[p.length - 1]) >= 3) p.push(x, y);
+    } else { p[2] = x; p[3] = y; }
+    cqRedibujar();
+  });
+
+  const terminar = e => {
+    if (!activo) return;
+    activo = false;
+    const cancelado = e.type === 'pointercancel';
+    const [x, y] = cqPunto(e);
+    let nuevo = null;
+    if (cqEnCurso && !cancelado) {
+      const p = cqEnCurso.pts;
+      if (cqTool === 'lapiz') {
+        if (p.length === 2) p.push(p[0], p[1]);          // un toque = un punto
+        nuevo = cqEnCurso;
+      } else if (Math.hypot(p[2] - p[0], p[3] - p[1]) >= 6) nuevo = cqEnCurso;
+    } else if (!cancelado && cqTool === 'anclaje') nuevo = { t: 'a', x, y };
+    else if (!cancelado && cqTool === 'poza') nuevo = { t: 'z', x, y };
+    else if (!cancelado && cqTool === 'texto') {
+      const txt = (prompt('Texto para el croquis:') || '').trim();
+      if (txt) nuevo = { t: 'x', c: cqColor, s: 30, x, y, txt: txt.slice(0, 200) };
+    }
+    cqEnCurso = null;
+    if (nuevo) { cqAnotarCambio(); cqItems.push(nuevo); }
+    if (nuevo || cqBorrando) cqTrasCambio(); else cqRedibujar();
+    cqBorrando = false;
+  };
+  canvas.addEventListener('pointerup', terminar);
+  canvas.addEventListener('pointercancel', terminar);
+
+  window.addEventListener('resize', cqRedibujar);
+  cqElegirTool('lapiz'); cqElegirColor(cqColor); cqActualizarBotones();
+}
+
+// Genera un perfil escalonado a partir de las alturas de la pestaña Rápeles,
+// como punto de partida sobre el que seguir dibujando.
+function cqGenerarPerfil(sinPreguntar) {
+  const raps = [];
+  document.querySelectorAll('.rapel-card').forEach((card, i) => {
+    const id = card.id.replace('card-', '');
+    const h = parseFloat((document.getElementById(id + '-alt')?.value || '').replace(',', '.'));
+    if (h > 0) raps.push({ n: i + 1, h });
+  });
+  if (!raps.length) { showToast('⚠️ Pon primero la altura de los rápeles'); return false; }
+  if (cqItems.length && !sinPreguntar && !confirm('¿Sustituir el croquis actual por el perfil generado desde los rápeles?')) return false;
+
+  const x0 = 90, x1 = 800, y0 = 190, y1 = 1330, minCaida = 64;
+  const paso = (x1 - x0) / (raps.length + 1);
+  const total = raps.reduce((s, r) => s + r.h, 0);
+  const escala = Math.max(0, (y1 - y0) - raps.length * minCaida) / total;
+  const items = [];
+  const nombre = (document.getElementById('nombre')?.value || '').trim();
+  if (nombre) items.push({ t: 'x', c: '#111111', s: 40, x: x0, y: 90, txt: nombre.slice(0, 40) });
+  items.push({ t: 'x', c: '#8a5a2b', s: 22, x: x0, y: 128, txt: 'Perfil esquemático · no está a escala' });
+
+  const perfil = [x0, y0];
+  let x = x0, y = y0;
+  const extras = [];
+  raps.forEach(r => {
+    x += paso; perfil.push(Math.round(x), Math.round(y));
+    const caida = minCaida + r.h * escala;
+    extras.push({ t: 'p', c: '#d02a2a', w: 3, pts: [Math.round(x + 12), Math.round(y - 6), Math.round(x + 12), Math.round(y + caida - 10)] });
+    extras.push({ t: 'a', x: Math.round(x - 4), y: Math.round(y - 18) });
+    extras.push({ t: 'x', c: '#111111', s: 24, x: Math.round(x + 24), y: Math.round(y + 26), txt: 'R' + r.n + ' · ' + String(r.h).replace('.', ',') + ' m' });
+    y += caida; perfil.push(Math.round(x), Math.round(y));
+  });
+  perfil.push(Math.round(x + paso), Math.round(y));
+  items.push({ t: 'p', c: '#8a5a2b', w: 9, pts: perfil });
+  extras.forEach(e => items.push(e));
+
+  cqAnotarCambio();
+  cqItems = cqSanear(items);
+  cqTrasCambio();
+  if (!sinPreguntar) showToast('📐 Perfil generado: ' + raps.length + ' rápeles');
+  return true;
+}
+
+// ─── FOTOS (IndexedDB) ────────────────────────────────────────────────────────
+// Las fotos se reducen de tamaño y se guardan en IndexedDB (localStorage no
+// tiene sitio para ellas). Van también en el archivo exportado y en el PDF.
+const FOTO_LADO_MAX = 1600, FOTOS_MAX = 24;
+let fotos = [];           // {id, name, data (dataURL JPEG), w, h}
+let fotosSinDisco = false;
+
+function fotosDB() {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) { reject(new Error('sin IndexedDB')); return; }
+    const req = indexedDB.open('ficha_barranco', 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('fotos', { keyPath: 'id' });
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+function fotosPersistir() {
+  return fotosDB().then(db => new Promise((resolve, reject) => {
+    const tx = db.transaction('fotos', 'readwrite');
+    const st = tx.objectStore('fotos');
+    st.clear();
+    fotos.forEach(f => st.put(f));
+    tx.oncomplete = () => { db.close(); resolve(); };
+    tx.onerror = tx.onabort = () => { db.close(); reject(tx.error); };
+  })).catch(() => {
+    if (!fotosSinDisco) showToast('⚠️ Las fotos no se pueden guardar en este navegador');
+    fotosSinDisco = true;
+  });
+}
+function fotosCargar() {
+  return fotosDB().then(db => new Promise((resolve, reject) => {
+    const req = db.transaction('fotos').objectStore('fotos').getAll();
+    req.onsuccess = () => { db.close(); resolve(req.result || []); };
+    req.onerror = () => { db.close(); reject(req.error); };
+  })).then(lista => { fotos = fotosSanear(lista); fotosPintar(); }).catch(() => { fotosPintar(); });
+}
+function fotosSanear(lista) {
+  if (!Array.isArray(lista)) return [];
+  return lista.filter(f => f && typeof f.data === 'string' && /^data:image\/(jpeg|png);base64,/.test(f.data))
+    .slice(0, FOTOS_MAX)
+    .map((f, i) => ({ id: Date.now() * 100 + i, name: String(f.name || 'foto').slice(0, 120), data: f.data,
+                      w: Number(f.w) > 0 ? Number(f.w) : 4, h: Number(f.h) > 0 ? Number(f.h) : 3 }));
+}
+function fotosPintar() {
+  const preview = document.getElementById('fotosPreview');
+  preview.textContent = '';
+  fotos.forEach(f => {
+    const caja = document.createElement('div');
+    caja.className = 'foto-item';
+    const img = document.createElement('img');
+    img.src = f.data; img.className = 'foto-thumb'; img.title = f.name; img.alt = f.name;
+    const del = document.createElement('button');
+    del.type = 'button'; del.className = 'foto-del'; del.textContent = '×'; del.title = 'Quitar foto';
+    del.onclick = () => { fotos = fotos.filter(x => x.id !== f.id); fotosPintar(); fotosPersistir(); };
+    caja.appendChild(img); caja.appendChild(del);
+    preview.appendChild(caja);
+  });
+}
+function fotoReducir(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, FOTO_LADO_MAX / Math.max(img.naturalWidth, img.naturalHeight));
+      const w = Math.max(1, Math.round(img.naturalWidth * k)), h = Math.max(1, Math.round(img.naturalHeight * k));
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+      resolve({ data: c.toDataURL('image/jpeg', 0.82), w, h });
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('imagen no válida')); };
+    img.src = url;
+  });
+}
+async function handleFotos(event) {
+  const input = event.target;
+  const files = Array.from(input.files || []);
+  input.value = '';
+  const nombres = document.getElementById('archivosNombres');
+  let nuevas = 0, descartadas = 0;
+  for (const file of files) {
+    if (file.type.startsWith('image/')) {
+      if (fotos.length >= FOTOS_MAX) { descartadas++; continue; }
+      try {
+        const r = await fotoReducir(file);
+        fotos.push({ id: Date.now() * 100 + fotos.length, name: file.name.slice(0, 120), data: r.data, w: r.w, h: r.h });
+        nuevas++;
+      } catch (e) { descartadas++; }
+    } else {
+      const span = document.createElement('div');
+      span.textContent = '📎 ' + file.name + ' (solo se anota el nombre; el archivo no se guarda)';
+      nombres.appendChild(span);
+    }
+  }
+  if (nuevas) { fotosPintar(); await fotosPersistir(); }
+  if (descartadas) showToast('⚠️ ' + descartadas + ' imagen(es) no añadidas (máximo ' + FOTOS_MAX + ')');
+  else if (nuevas) showToast('📷 ' + nuevas + ' foto(s) añadida(s)');
+}
+
 // ─── INIT ─────────────────────────────────────────────────────────────────────
+// La ficha empieza vacía; «Cargar ejemplo» la rellena con un barranco de muestra.
+cqIniciarEditor();
 if (restaurarFicha()) {
   showToast('💾 Ficha recuperada');
 } else {
-precargarDatos();
-
-// Rápeles del ejemplo
-const rapelesDemoData = [
-  { sit: 'Instalación por la izquierda', alt: '10', tipo: 'Tensor', obs: '', escape: 'N', pista: '', sendero: '', cobmovistar: String(Math.floor(Math.random()*4)+1), cobvodafone: '0', caborange: '0', cobobtra: '0' },
-  { sit: 'Instalación por la derecha. Transición previa: arco de piedra.', alt: '10', tipo: 'Tensor', obs: '', escape: 'N', pista: '', sendero: '', cobmovistar: String(Math.floor(Math.random()*4)+1), cobvodafone: '0', caborange: '0', cobobtra: '0' },
-  { sit: 'Instalación por el centro. Junto a una cueva.', alt: '20', tipo: 'Tensor', obs: 'Junto a cueva. Transición previa: tramo con vegetación y dos pozas.', escape: 'N', pista: '', sendero: '', cobmovistar: String(Math.floor(Math.random()*4)+1), cobvodafone: '0', caborange: '0', cobobtra: '0' },
-  { sit: 'Instalación por la derecha', alt: '6', tipo: 'Tensor', obs: '', escape: 'N', pista: '', sendero: '', cobmovistar: String(Math.floor(Math.random()*4)+1), cobvodafone: '0', caborange: '0', cobobtra: '0' },
-  { sit: 'Instalación por la derecha', alt: '10', tipo: 'Tensor', obs: 'Transición previa: destrepes.', escape: 'N', pista: '', sendero: '', cobmovistar: String(Math.floor(Math.random()*4)+1), cobvodafone: '0', caborange: '0', cobobtra: '0' },
-  { sit: 'Instalación por la izquierda', alt: '8', tipo: 'Tensor', obs: 'Transición previa: tramo con vegetación.', escape: 'N', pista: '', sendero: '', cobmovistar: String(Math.floor(Math.random()*4)+1), cobvodafone: '0', caborange: '0', cobobtra: '0' },
-  { sit: 'Instalación por la derecha. Cae directamente a una poza.', alt: '15', tipo: 'Tensor', obs: 'Enlace posterior: túnel bajo autopista TF-1 hacia segundo sector.', escape: 'S', pista: '', sendero: '', cobmovistar: String(Math.floor(Math.random()*4)+1), cobvodafone: '0', caborange: '0', cobobtra: '0' },
-  { sit: 'Instalación por el centro. 2º Sector. Transición inicial: charcas, cueva y arco de piedra.', alt: '15', tipo: 'Tensor', obs: '', escape: 'N', pista: '', sendero: '', cobmovistar: String(Math.floor(Math.random()*4)+1), cobvodafone: '0', caborange: '0', cobobtra: '0' },
-  { sit: 'Instalación por el centro', alt: '8', tipo: 'Tensor', obs: 'Transición previa: tramo largo entre huertas. Escape junto a casita rural.', escape: 'S', pista: '', sendero: '', cobmovistar: String(Math.floor(Math.random()*4)+1), cobvodafone: '0', caborange: '0', cobobtra: '0' },
-  { sit: 'Instalación por la izquierda', alt: '15', tipo: 'Tensor', obs: 'Salida posterior: progresión larga hasta la playa.', escape: 'N', pista: '', sendero: '', cobmovistar: String(Math.floor(Math.random()*4)+1), cobvodafone: '0', caborange: '0', cobobtra: '0' },
-];
-
-rapelesDemoData.forEach(d => addRapel(d));
-
-// Rellenar coberturas Movistar al azar y campos S/N
-setTimeout(() => {
-  document.querySelectorAll('.rapel-card').forEach((card, idx) => {
-    const id = card.id.replace('card-', '');
-    const d = rapelesDemoData[idx];
-    if (!d) return;
-
-    // Cobertura Movistar
-    const cobVal = parseInt(d.cobmovistar) || 0;
-    if (cobVal > 0) {
-      setCobValue(id + '-cob-movistar', cobVal);
-      const hidden = document.getElementById(id + '-cobmovistar');
-      if (hidden) hidden.value = cobVal;
-    }
-
-    // Escape S/N
-    if (d.escape) {
-      const hidden = document.getElementById(id + '-escape');
-      if (hidden) hidden.value = d.escape;
-      const btn = card.querySelector(`.sn-btn.${d.escape === 'S' ? 's' : 'n'}[onclick*="${id}-escape"]`);
-      if (btn) btn.classList.add('active');
-    }
-  });
-  updateProgress();
-}, 100);
+  initRapeles();
 }
-
 updateProgress();
+fotosCargar();
 </script>
 <script src="pwa.js" defer></script>
 </body>
